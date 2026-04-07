@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="a z">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}convertparty{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#383838">
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version|default('dev', true) }}">
+  <link rel="stylesheet" href="/static/dashboard.css?v={{ asset_version|default('dev', true) }}">
+</head>
+<body class="{% block body_class %}browser-shell{% endblock %}" data-flash-error="{{ flash_error|default('', true) }}" data-flash-info="{{ flash_info|default('', true) }}">
+  <div id="srv_info"><span>{{ srv_info|default("convertparty // appliance", true) }}</span></div>
+
+  <div id="ops">
+    {% block ops_buttons %}
+    <a href="#op_about" data-panel-target="about" aria-label="about">⚙</a>
+    <a href="#op_routes" data-panel-target="routes" aria-label="routes">🔑</a>
+    <a href="#op_results" data-panel-target="results" aria-label="ready outputs">🧾</a>
+    <a href="#op_queue" data-panel-target="queue" aria-label="active jobs">🕒</a>
+    <a href="#op_upload" data-panel-target="upload" aria-label="new batch" class="act">📂</a>
+    {% endblock %}
+  </div>
+
+  {% block pathbar %}{% endblock %}
+  {% block sidebar %}{% endblock %}
+
+  <div id="wrap">
+    {% block body %}{% endblock %}
+  </div>
+
+  <div id="opstack">
+    {% block panels %}{% endblock %}
+  </div>
+
+  <div id="toast" class="hide top">
+    <a id="toastc" href="#" aria-label="dismiss">x</a>
+    <div id="toastb"></div>
+  </div>
+  <script src="/static/app.js?v={{ asset_version|default('dev', true) }}"></script>
+</body>
+</html>

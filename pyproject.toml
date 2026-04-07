@@ -1,0 +1,24 @@
+[project]
+name = "convertparty"
+version = "0.1.0"
+description = "Self-contained bulk file conversion appliance"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "Jinja2>=3.1",
+  "Werkzeug>=3.0",
+]
+
+[project.scripts]
+convertparty = "convertparty.main:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["convertparty*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

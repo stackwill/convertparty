@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block pathbar %}
+<h1 id="path">
+  <a href="/" id="entree">🌲</a>
+  <a href="/">convertparty</a>
+  <i></i>
+  <a href="/">dashboard</a>
+</h1>
+{% endblock %}
+
+{% block sidebar %}
+<div id="treepar">
+  <div id="treeh">
+    <a class="btn" href="#" data-sidebar-action="toggle" aria-label="toggle sidebar">▣</a>
+    <a class="btn" href="#" data-sidebar-action="wider" aria-label="widen sidebar">+</a>
+    <a class="btn" href="#" data-sidebar-action="narrower" aria-label="narrow sidebar">-</a>
+    <a class="btn" href="#" data-sidebar-action="reset" aria-label="reset sidebar">@</a>
+  </div>
+</div>
+
+<div id="tree" class="nowrap">
+  <ul id="treeul">
+    <li class="ntree tree-root">
+      <a href="/">□</a><a href="/" class="sel">dashboard</a>
+      <ul>
+        <li class="ntree"><a href="#op_upload" data-panel-target="upload">+</a><a href="#op_upload" data-panel-target="upload">new batch</a></li>
+        <li class="ntree"><a href="#op_queue" data-panel-target="queue">•</a><a href="#op_queue" data-panel-target="queue">active jobs ({{ active_jobs|length }})</a></li>
+        <li class="ntree"><a href="#op_results" data-panel-target="results">•</a><a href="#op_results" data-panel-target="results">ready outputs ({{ ready_results|length }})</a></li>
+        <li class="ntree"><a href="#op_routes" data-panel-target="routes">•</a><a href="#op_routes" data-panel-target="routes">supported routes ({{ support_overview|length }})</a></li>
+      </ul>
+    </li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block body %}
+<div id="mainpane">
+  <section id="op_upload" class="opview opbox act">
+    <h2>new batch</h2>
+    <form method="post" action="/jobs" enctype="multipart/form-data" class="upload-form" data-dashboard-form>
+      <label class="dropzone">
+        <span class="dropzone-title">drop files here</span>
+        <span class="dropzone-copy">or click anywhere in this area to pick them manually</span>
+        <input type="file" name="files" multiple required data-file-input>
+      </label>
+
+      <div class="controls-row">
+        <label class="field">
+          <span>output format</span>
+          <select name="output_format" required data-output-select disabled>
+            <option value="">choose files first</option>
+          </select>
+        </label>
+        <button type="submit" data-submit-button disabled>convert</button>
+      </div>
+
+      <p class="hint" data-format-hint>supported outputs for the current selection will appear here automatically.</p>
+
+      <div class="subsection">
+        <h3>selected files</h3>
+        <ul class="file-list" data-file-list>
+          <li class="empty">nothing staged yet.</li>
+        </ul>
+      </div>
+
+      <div class="split-sections">
+        <section class="subsection">
+          <h3>active jobs</h3>
+          {% if active_jobs %}
+          <ul class="summary-list">
+            {% for job in active_jobs %}
+            <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="empty-note">nothing running right now.</p>
+          {% endif %}
+        </section>
+
+        <section class="subsection">
+          <h3>ready outputs</h3>
+          {% if ready_results %}
+          <ul class="summary-list">
+            {% for record in ready_results %}
+            <li><a href="/results/{{ record.result_id }}">{{ record.filename }}</a><span>job {{ record.job_id[:8] }}</span></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="empty-note">completed outputs will appear here until downloaded.</p>
+          {% endif %}
+        </section>
+      </div>
+    </form>
+  </section>
+
+  <section id="op_queue" class="opview opbox">
+    <h2>active jobs</h2>
+    {% if active_jobs %}
+    <ul class="summary-list wide">
+      {% for job in active_jobs %}
+      <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-note">nothing running right now.</p>
+    {% endif %}
+  </section>
+
+  <section id="op_results" class="opview opbox">
+    <h2>ready outputs</h2>
+    {% if ready_results %}
+    <ul class="summary-list wide">
+      {% for record in ready_results %}
+      <li><a href="/results/{{ record.result_id }}">{{ record.filename }}</a><span>job {{ record.job_id[:8] }}</span></li>
+      {% endfor %}
+    </ul>
+    {% elif recent_jobs %}
+    <ul class="summary-list wide">
+      {% for job in recent_jobs %}
+      <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>finished as {{ job.output_format }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-note">nothing has finished yet.</p>
+    {% endif %}
+  </section>
+
+  <section id="op_routes" class="opview opbox">
+    <h2>supported routes</h2>
+    <ul class="summary-list wide">
+      {% for group in support_overview %}
+      <li><strong>{{ group.domain }}</strong><span>in: {{ group.inputs|join(", ") }} | out: {{ group.outputs|join(", ") }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section id="op_about" class="opview opbox">
+    <h2>convertparty</h2>
+    <p class="about-copy">Bulk conversion appliance using the copyparty browser shell as the UI reference.</p>
+    <p class="about-copy">Use the upload panel to queue a batch, monitor jobs here, and download results when they finish.</p>
+  </section>
+</div>
+
+<div id="wfp">
+  <a href="#op_upload" id="goh" data-panel-target="upload">control-panel</a>
+  <a href="#op_queue" data-panel-target="queue">jobs</a>
+  <a href="#op_results" data-panel-target="results">results</a>
+  <a href="#op_routes" data-panel-target="routes">routes</a>
+</div>
+
+<script id="support-matrix" type="application/json">{{ support_matrix_json|safe }}</script>
+{% endblock %}

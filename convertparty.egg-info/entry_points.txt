@@ -1,0 +1,2 @@
+[console_scripts]
+convertparty = convertparty.main:main

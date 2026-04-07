@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+from io import BytesIO
+
+
+def test_dashboard_page_renders(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"convertparty" in response.data
+    assert b"supported routes" in response.data
+
+
+def test_missing_job_returns_404(client):
+    response = client.get("/jobs/does-not-exist")
+    assert response.status_code == 404
+
+
+def test_upload_creates_job_and_redirects(client):
+    response = client.post(
+        "/jobs",
+        data={"output_format": "mp3", "files": (BytesIO(b"fake-wave"), "demo.wav")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    assert "/jobs/" in response.headers["Location"]
+
+
+def test_upload_rejects_unsupported_output_for_selected_files(client):
+    response = client.post(
+        "/jobs",
+        data={"output_format": "pdf", "files": (BytesIO(b"fake-wave"), "demo.wav")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"not available for the selected files" in response.data
+
+
+def test_result_download_marks_record_downloaded(client, storage):
+    output = storage.output_root / "demo.mp3"
+    output.write_bytes(b"demo")
+    record = storage.create_result("job-1", "task-1", "demo.mp3", stored_path=output)
+    response = client.get(f"/results/{record.result_id}")
+    assert response.status_code == 200
+    assert storage.results[record.result_id].downloaded is True
+
+
+def test_job_status_exposes_download_url_for_single_result(client, app):
+    jobs = app.jobs
+    storage = app.storage
+    job = jobs.create_job(["demo.md"], "pdf")
+    output = storage.output_root / f"{job.job_id}.pdf"
+    output.write_bytes(b"%PDF-1.5")
+    record = storage.create_result(job.job_id, job.tasks[0].task_id, "demo.pdf", stored_path=output)
+    jobs.mark_complete(job.job_id, job.tasks[0].task_id, result_id=record.result_id, output_filename=record.filename)
+    response = client.get(f"/jobs/{job.job_id}/status")
+    assert response.status_code == 200
+    assert record.result_id.encode("utf-8") in response.data

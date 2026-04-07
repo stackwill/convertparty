@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}job {{ job.job_id }} · convertparty{% endblock %}
+
+{% block ops_buttons %}
+<a href="#op_about" data-panel-target="about" aria-label="about">⚙</a>
+<a href="#op_results" data-panel-target="results" aria-label="downloads">🧾</a>
+<a href="#op_queue" data-panel-target="queue" aria-label="job status" class="act">🕒</a>
+<a href="/" aria-label="dashboard">📂</a>
+{% endblock %}
+
+{% block pathbar %}
+<h1 id="path">
+  <a href="/" id="entree">🌲</a>
+  <a href="/">convertparty</a>
+  <i></i>
+  <a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a>
+</h1>
+{% endblock %}
+
+{% block sidebar %}
+<div id="treepar">
+  <div id="treeh">
+    <a class="btn" href="#" data-sidebar-action="toggle" aria-label="toggle sidebar">▣</a>
+    <a class="btn" href="#" data-sidebar-action="wider" aria-label="widen sidebar">+</a>
+    <a class="btn" href="#" data-sidebar-action="narrower" aria-label="narrow sidebar">-</a>
+    <a class="btn" href="#" data-sidebar-action="reset" aria-label="reset sidebar">@</a>
+  </div>
+</div>
+
+<div id="tree" class="nowrap">
+  <ul id="treeul">
+    <li class="ntree tree-root">
+      <a href="/">□</a><a href="/jobs/{{ job.job_id }}" class="sel">job {{ job.job_id[:8] }}</a>
+      <ul>
+        <li class="ntree"><a href="#op_queue" data-panel-target="queue">•</a><a href="#op_queue" data-panel-target="queue">tasks ({{ job.tasks|length }})</a></li>
+        <li class="ntree"><a href="#op_results" data-panel-target="results">•</a><a href="#op_results" data-panel-target="results">downloads ({{ payload.complete_count }})</a></li>
+        <li class="ntree"><a href="#op_about" data-panel-target="about">•</a><a href="#op_about" data-panel-target="about">output {{ job.output_format }}</a></li>
+        <li class="ntree"><a href="/">↩</a><a href="/">back to dashboard</a></li>
+      </ul>
+    </li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block body %}
+<div id="mainpane">
+  <section id="op_queue" class="opview opbox act">
+    <h2>job {{ job.job_id[:8] }}</h2>
+    <p class="about-copy">output: {{ job.output_format }}{% if payload.download_url %} | download starts automatically when ready{% endif %}</p>
+  </section>
+
+  <section id="op_results" class="opview opbox">
+    <h2>downloads</h2>
+    <ul class="summary-list wide">
+      {% for task in job.tasks if task.result_id %}
+      <li><a href="/results/{{ task.result_id }}">download {{ task.output_filename }}</a><span>{{ task.source_name }}</span></li>
+      {% else %}
+      <li><strong>waiting</strong><span>completed files will appear here automatically</span></li>
+      {% endfor %}
+      {% if payload.download_url and job.tasks|length > 1 %}
+      <li><a href="/jobs/{{ job.job_id }}/bundle">download zip bundle</a><span>all completed outputs in one archive</span></li>
+      {% endif %}
+    </ul>
+  </section>
+
+  <section id="op_about" class="opview opbox">
+    <h2>job state</h2>
+    <p class="about-copy">{{ payload.complete_count }} of {{ job.tasks|length }} task{% if job.tasks|length != 1 %}s{% endif %} have produced a result.</p>
+    <p class="about-copy"><a href="/">back to the dashboard</a></p>
+  </section>
+
+  <div class="job-shell" data-job-id="{{ job.job_id }}" data-job-complete="{{ '1' if job.is_complete else '0' }}" data-download-url="{{ payload.download_url }}">
+  <table id="files">
+    <thead>
+      <tr>
+        <th name="lead"><span>c</span></th>
+        <th name="href"><span>File Name</span></th>
+        <th name="sz"><span>Size</span></th>
+        <th name="ext"><span>T</span></th>
+        <th name="ts"><span>Date</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for task in job.tasks %}
+      <tr data-task-id="{{ task.task_id }}" class="task-row {{ task.status.value }}">
+        <td data-task-lead>{% if task.result_id %}-txt-{% elif task.status.value == "failed" %}-err-{% else %}-job-{% endif %}</td>
+        <td>
+          <a href="{% if task.result_id %}/results/{{ task.result_id }}{% else %}#op_queue{% endif %}" data-task-primary {% if not task.result_id %}data-panel-target="queue"{% endif %}>{{ task.output_filename or task.source_name }}</a>
+          <div>
+            <a href="#op_queue" class="status status-{{ task.status.value }}" data-panel-target="queue">{{ task.status.value }}</a>
+            <a href="#op_queue" class="task-source" data-panel-target="queue">{{ task.source_name }}</a>
+            <a href="/results/{{ task.result_id }}" class="{% if not task.result_id %}hidden{% endif %}" data-task-result>{% if task.result_id %}download {{ task.output_filename }}{% endif %}</a>
+            <span class="error{% if not task.error %} hidden{% endif %}" data-task-error>{{ task.error }}</span>
+          </div>
+        </td>
+        <td>1</td>
+        <td>{{ job.output_format }}</td>
+        <td data-task-state>{% if task.result_id %}ready{% else %}{{ task.status.value }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div id="wfp">
+  <a href="#op_queue" id="goh" data-panel-target="queue">job</a>
+  <a href="/" >dashboard</a>
+</div>
+{% endblock %}
