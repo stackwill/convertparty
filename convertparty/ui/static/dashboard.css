@@ -51,7 +51,7 @@
 #path {
   color: var(--fg);
   text-shadow: 1px 1px 0 var(--bg-max);
-  font-weight: 700;
+  font-weight: 400;
   display: inline-flex;
   align-items: center;
   gap: 0;
