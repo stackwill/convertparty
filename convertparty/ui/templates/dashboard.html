@@ -113,15 +113,15 @@
 
   <section id="op_routes" class="opview opbox">
     <h2>supported routes</h2>
-    <ul class="route-groups">
+    <ul class="route-list">
       {% for group in support_overview %}
-      <li class="route-group">
-        <div class="route-domain">
+      <li class="route-row">
+        <div class="route-head">
           <strong>{{ group.domain }}</strong>
           <span>{{ group.inputs|length }} in / {{ group.outputs|length }} out</span>
         </div>
         <div class="route-flow">
-          <div class="route-column">
+          <div class="route-side">
             <span class="route-label">from</span>
             <div class="route-chips">
               {% for ext in group.inputs %}
@@ -130,7 +130,7 @@
             </div>
           </div>
           <div class="route-arrow" aria-hidden="true">-&gt;</div>
-          <div class="route-column">
+          <div class="route-side">
             <span class="route-label">to</span>
             <div class="route-chips">
               {% for ext in group.outputs %}

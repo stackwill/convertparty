@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import os
 from pathlib import Path
 import platform
@@ -115,7 +116,6 @@ def format_startup_banner(
     bundle_dir: Path,
     tool_status: dict[str, str],
 ) -> str:
-    tool_line = " | ".join(f"{name} {status}" for name, status in tool_status.items())
     return "\n".join(
         [
             f"convertparty v{version}",
@@ -123,9 +123,83 @@ def format_startup_banner(
             f"python: {python_desc} @ {sys.executable}",
             f"state dir: {state_dir}",
             f"bundle dir: {bundle_dir}",
-            f"tools: {tool_line}",
+            "tools:",
+            *[f"  {name} {status}" for name, status in tool_status.items()],
         ]
     )
+
+
+def _supports_color() -> bool:
+    return (
+        hasattr(sys.stdout, "isatty")
+        and sys.stdout.isatty()
+        and os.environ.get("NO_COLOR") is None
+    )
+
+
+def _ansi(text: str, *codes: str) -> str:
+    if not _supports_color() or not codes:
+        return text
+    return "\033[" + ";".join(codes) + "m" + text + "\033[0m"
+
+
+def _fg(r: int, g: int, b: int) -> str:
+    return f"38;2;{r};{g};{b}"
+
+
+def _timestamp() -> str:
+    return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
+def _emit_console_line(label: str, message: str, *, color: tuple[int, int, int]) -> None:
+    stamp = _ansi(_timestamp(), _fg(70, 190, 235))
+    tag = _ansi(label.ljust(10), _fg(*color), "1")
+    print(f"{stamp} {tag} {message}", flush=True)
+
+
+def _print_styled_tool_statuses(tool_status: dict[str, str]) -> None:
+    status_colors = {
+        "bundled": (92, 232, 153),
+        "host": (77, 196, 255),
+        "missing": (221, 120, 196),
+    }
+    _emit_console_line("tools", _ansi("runtime support", _fg(224, 228, 232)), color=(104, 220, 185))
+    for name, status in tool_status.items():
+        _emit_console_line(
+            "tool",
+            _ansi(name, _fg(237, 196, 77), "1")
+            + " "
+            + _ansi(status, _fg(*status_colors.get(status, (224, 228, 232)))),
+            color=(104, 220, 185),
+        )
+
+
+def _print_styled_startup(
+    *,
+    version: str,
+    python_desc: str,
+    state_dir: Path,
+    bundle_dir: Path,
+    tool_status: dict[str, str],
+    announce: list[str],
+) -> None:
+    _emit_console_line("boot", _ansi(f"convertparty v{version}", _fg(235, 239, 245), "1"), color=(237, 196, 77))
+    _emit_console_line(
+        "runtime",
+        _ansi(f"archive: {Path(sys.argv[0]).resolve()}", _fg(224, 228, 232)),
+        color=(122, 203, 255),
+    )
+    _emit_console_line(
+        "runtime",
+        _ansi(f"python: {python_desc} @ {sys.executable}", _fg(224, 228, 232)),
+        color=(122, 203, 255),
+    )
+    _emit_console_line("state", _ansi(str(state_dir), _fg(224, 228, 232)), color=(237, 196, 77))
+    _emit_console_line("bundle", _ansi(str(bundle_dir), _fg(224, 228, 232)), color=(214, 162, 86))
+    _print_styled_tool_statuses(tool_status)
+    print("", flush=True)
+    for url in announce:
+        _emit_console_line("listen", _ansi(url, _fg(224, 228, 232)), color=(122, 203, 255))
 
 
 def main() -> None:
@@ -142,19 +216,35 @@ def main() -> None:
         bundle_dir=bundle_dir,
         tool_status=tool_status,
     )
-    print(banner, flush=True)
     announce = format_announce_lines(args.host, args.port)
     if args.host == "0.0.0.0":
         lan_ip = discover_lan_ip()
         if lan_ip:
             announce.append(f"available @ http://{lan_ip}:{args.port}/")
-    for line in announce:
-        print(line, flush=True)
+    if _supports_color():
+        _print_styled_startup(
+            version=__version__,
+            python_desc=platform.python_implementation() + " " + platform.python_version(),
+            state_dir=state_dir,
+            bundle_dir=bundle_dir,
+            tool_status=tool_status,
+            announce=announce,
+        )
+    else:
+        print(banner, flush=True)
+        for line in announce:
+            print(line, flush=True)
     if args.qr:
         qr_target = next((line.split(" ", 2)[-1] for line in reversed(announce) if "127.0.0.1" not in line), announce[0].split(" ", 2)[-1])
-        print("", flush=True)
-        print(qr_text(qr_target), flush=True)
-        print("", flush=True)
+        if _supports_color():
+            _emit_console_line("qr-code", _ansi(qr_target, _fg(224, 228, 232)), color=(237, 196, 77))
+            print("", flush=True)
+            print(qr_text(qr_target, ansi=True), flush=True)
+            print("", flush=True)
+        else:
+            print("", flush=True)
+            print(qr_text(qr_target), flush=True)
+            print("", flush=True)
     app = create_app(state_dir=state_dir, bundle_dir=args.bundle_dir)
     server = make_server(args.host, args.port, app, threaded=True, request_handler=QuietRequestHandler)
     server.serve_forever()

@@ -48,17 +48,17 @@
   <table id="files">
     <thead>
       <tr>
-        <th name="lead"><span>c</span></th>
+        <th name="lead"><span>s</span></th>
         <th name="href"><span>File Name</span></th>
         <th name="sz"><span>Size</span></th>
-        <th name="ext"><span>T</span></th>
+        <th name="ext"><span>o</span></th>
         <th name="ts"><span>Date</span></th>
       </tr>
     </thead>
     <tbody>
       {% for task in job.tasks %}
       <tr data-task-id="{{ task.task_id }}" class="task-row {{ task.status.value }}">
-        <td data-task-lead>{% if task.result_id %}-txt-{% elif task.status.value == "failed" %}-err-{% else %}-job-{% endif %}</td>
+        <td data-task-lead>{{ payload.tasks[loop.index0].source_ext }}</td>
         <td>
           <a href="{% if task.result_id %}/results/{{ task.result_id }}{% else %}#op_queue{% endif %}" data-task-primary {% if not task.result_id %}data-panel-target="queue"{% endif %}>{{ task.output_filename or task.source_name }}</a>
           <div>
@@ -68,8 +68,8 @@
             <span class="error{% if not task.error %} hidden{% endif %}" data-task-error>{{ task.error }}</span>
           </div>
         </td>
-        <td>1</td>
-        <td>{{ job.output_format }}</td>
+        <td data-task-size>{{ payload.tasks[loop.index0].size }}</td>
+        <td data-task-output-ext>{{ payload.tasks[loop.index0].output_ext }}</td>
         <td data-task-state>{% if task.result_id %}ready{% else %}{{ task.status.value }}{% endif %}</td>
       </tr>
       {% endfor %}

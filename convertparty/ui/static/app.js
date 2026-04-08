@@ -159,6 +159,8 @@
     const result = item.querySelector("[data-task-result]");
     const primary = item.querySelector("[data-task-primary]");
     const lead = item.querySelector("[data-task-lead]");
+    const size = item.querySelector("[data-task-size]");
+    const outputExt = item.querySelector("[data-task-output-ext]");
     const state = item.querySelector("[data-task-state]");
     if (badge) {
       badge.textContent = task.status;
@@ -184,7 +186,13 @@
       primary.href = task.result_id ? `/results/${task.result_id}` : "#op_queue";
     }
     if (lead) {
-      lead.textContent = task.result_id ? "-txt-" : task.status === "failed" ? "-err-" : "-job-";
+      lead.textContent = task.source_ext || "-";
+    }
+    if (size) {
+      size.textContent = task.size || "-";
+    }
+    if (outputExt) {
+      outputExt.textContent = task.output_ext || "-";
     }
     if (state) {
       state.textContent = task.result_id ? "ready" : task.status;

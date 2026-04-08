@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from io import BytesIO
-from pathlib import Path
-from urllib.parse import urlencode
-from zipfile import ZipFile
 import json
 import shutil
 import socket
 import time
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urlencode
+from zipfile import ZipFile
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from werkzeug.exceptions import NotFound
@@ -27,7 +27,47 @@ def _template_env() -> Environment:
     )
 
 
-def _job_payload(job) -> dict[str, object]:
+def _format_size(num_bytes: int) -> str:
+    if num_bytes < 1024:
+        return f"{num_bytes} B"
+    units = ("K", "M", "G", "T")
+    size = float(num_bytes)
+    for unit in units:
+        size /= 1024.0
+        if size < 1024 or unit == units[-1]:
+            if size >= 100:
+                return f"{size:.0f}{unit}"
+            if size >= 10:
+                return f"{size:.1f}{unit}"
+            return f"{size:.2f}{unit}"
+    return f"{num_bytes} B"
+
+
+def _task_row_payload(storage, job, task) -> dict[str, str]:
+    source_ext = Path(task.source_name).suffix.lower() or "-"
+    output_name = task.output_filename or task.source_name
+    output_ext = Path(output_name).suffix.lower() or f".{job.output_format}"
+    size = "-"
+    if task.result_id:
+        record = storage.results.get(task.result_id)
+        if record is not None:
+            output_path = Path(record.stored_path)
+            if output_path.exists():
+                size = _format_size(output_path.stat().st_size)
+    return {
+        "task_id": task.task_id,
+        "source_name": task.source_name,
+        "source_ext": source_ext,
+        "status": task.status.value,
+        "error": task.error,
+        "result_id": task.result_id,
+        "output_filename": task.output_filename,
+        "output_ext": output_ext,
+        "size": size,
+    }
+
+
+def _job_payload(storage, job) -> dict[str, object]:
     completed = [task for task in job.tasks if task.result_id]
     download_url = ""
     if job.is_complete:
@@ -41,17 +81,7 @@ def _job_payload(job) -> dict[str, object]:
         "is_complete": job.is_complete,
         "download_url": download_url,
         "complete_count": len(completed),
-        "tasks": [
-            {
-                "task_id": task.task_id,
-                "source_name": task.source_name,
-                "status": task.status.value,
-                "error": task.error,
-                "result_id": task.result_id,
-                "output_filename": task.output_filename,
-            }
-            for task in job.tasks
-        ],
+        "tasks": [_task_row_payload(storage, job, task) for task in job.tasks],
     }
 
 
@@ -90,7 +120,7 @@ def _dashboard_rows(storage, jobs, registry) -> list[dict[str, str]]:
                 "href": f"/results/{record.result_id}",
                 "name": record.filename,
                 "meta": f"job {record.job_id[:8]}",
-                "size": "1",
+                    "size": _format_size(Path(record.stored_path).stat().st_size) if Path(record.stored_path).exists() else "-",
                 "ext": Path(record.filename).suffix.lstrip(".") or "out",
                 "date": "ready",
             }
@@ -200,7 +230,7 @@ def build_web_app(storage, jobs, converter, queue=None):
             return Response(
                 template.render(
                     job=job,
-                    payload=_job_payload(job),
+                    payload=_job_payload(storage, job),
                     srv_info=_disk_banner(storage.root),
                     asset_version=asset_version,
                 ),
@@ -211,7 +241,7 @@ def build_web_app(storage, jobs, converter, queue=None):
             job = jobs.jobs.get(values["job_id"])
             if job is None:
                 raise NotFound()
-            return Response(json.dumps(_job_payload(job)), mimetype="application/json")
+            return Response(json.dumps(_job_payload(storage, job)), mimetype="application/json")
 
         if endpoint == "job_bundle":
             job = jobs.jobs.get(values["job_id"])
