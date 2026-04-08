@@ -74,8 +74,18 @@ def test_runtime_banner_keeps_compact_structure(tmp_path: Path):
 def test_tool_status_map_reports_bundled_optional_tools(tmp_path: Path):
     bundle = tmp_path / "bundle"
     (bundle / "bin").mkdir(parents=True)
+    (bundle / "bin" / "jq").write_text("")
+    (bundle / "bin" / "duckdb").write_text("")
     (bundle / "bin" / "pdftotext").write_text("")
+    (bundle / "bin" / "yq").write_text("")
+    (bundle / "bin" / "xq").write_text("")
+    (bundle / "bin" / "tomlq").write_text("")
     (bundle / "bin" / "dcraw_emu").write_text("")
     status = tool_status_map(bundle)
+    assert status["jq"] == "bundled"
+    assert status["duckdb"] == "bundled"
     assert status["pdftotext"] == "bundled"
+    assert status["yq"] == "bundled"
+    assert status["xq"] == "bundled"
+    assert status["tomlq"] == "bundled"
     assert status["dcraw"] == "bundled"

@@ -274,7 +274,7 @@ def detect_available_tools() -> set[str]:
     for name in ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "duckdb"):
         if shutil.which(name):
             tools.add(name)
-    if shutil.which("yq") and shutil.which("xq") and shutil.which("tomlq"):
+    if shutil.which("jq") and shutil.which("yq") and shutil.which("xq") and shutil.which("tomlq"):
         tools.add("structured")
     if detect_raw_tool():
         tools.add("raw")

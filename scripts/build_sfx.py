@@ -106,7 +106,7 @@ def main() -> None:
     with tarfile.open(payload_path, "r:gz") as tf:
         tf.extractall(work)
     tool_status = {}
-    for name in ("ffmpeg", "magick", "pandoc", "tectonic", "7z"):
+    for name in ("ffmpeg", "jq", "duckdb", "magick", "pandoc", "tectonic", "7z", "pdftotext", "yq", "xq", "tomlq", "dcraw"):
         path = work / "tools" / "linux-x86_64" / "bin" / name
         tool_status[name] = "bundled" if path.exists() else "missing"
     _emit_tool_statuses(tool_status)
@@ -176,9 +176,10 @@ def stage_python_libs(root: Path) -> Path:
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True, exist_ok=True)
-    for package in ("jinja2", "markupsafe", "werkzeug"):
+    for package in ("jinja2", "markupsafe", "werkzeug", "yq", "argcomplete", "yaml", "tomlkit"):
         _copy_package(package, target)
-    for distribution in ("Jinja2", "MarkupSafe", "Werkzeug"):
+    _copy_package("xmltodict", target)
+    for distribution in ("Jinja2", "MarkupSafe", "Werkzeug", "yq", "argcomplete", "PyYAML", "tomlkit", "xmltodict"):
         _copy_dist_info(distribution, target)
     return target
 

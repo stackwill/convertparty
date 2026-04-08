@@ -106,7 +106,7 @@ def discover_lan_ip() -> str | None:
 
 
 def tool_status_map(bundle_dir: Path | None) -> dict[str, str]:
-    names = ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "duckdb", "yq", "xq", "tomlq", "dcraw")
+    names = ("ffmpeg", "jq", "duckdb", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "yq", "xq", "tomlq", "dcraw")
     tool_bin = bundle_dir / "bin" if bundle_dir else None
     status: dict[str, str] = {}
     for name in names:

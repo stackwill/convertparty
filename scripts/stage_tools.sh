@@ -120,6 +120,26 @@ EOF
   chmod +x "$target"
 }
 
+write_yq_wrapper() {
+  local target="$1"
+  local entrypoint="$2"
+  cat >"$target" <<EOF
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "pylib"))
+
+from yq import ${entrypoint}
+
+raise SystemExit(${entrypoint}())
+EOF
+  chmod +x "$target"
+}
+
 stage_7zip() {
   local source="/usr/lib/7zip"
   local target="$OPT/7zip"
@@ -169,12 +189,17 @@ rm -rf "$TARGET"
 mkdir -p "$BIN" "$LIB" "$ETC" "$SHARE" "$CACHE" "$OPT"
 
 copy_tool ffmpeg "$(command -v ffmpeg || true)"
+copy_tool jq "$(command -v jq || true)"
+copy_tool duckdb "$(command -v duckdb || true)"
 copy_tool magick "$(command -v magick || true)"
 copy_tool pandoc "$(command -v pandoc || true)"
 copy_tool tectonic "$(command -v tectonic || true)"
 copy_tool pdftotext "$(command -v pdftotext || true)"
 copy_tool dcraw "$(command -v dcraw || true)"
 copy_tool dcraw_emu "$(command -v dcraw_emu || true)"
+write_yq_wrapper "$BIN/yq" "cli"
+write_yq_wrapper "$BIN/xq" "xq_cli"
+write_yq_wrapper "$BIN/tomlq" "tq_cli"
 stage_7zip
 
 stage_libreoffice
