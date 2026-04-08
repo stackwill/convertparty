@@ -222,8 +222,7 @@ code {
   display: none !important;
 }
 
-body.sidebar-collapsed #tree,
-body.sidebar-collapsed #treepar {
+body.sidebar-collapsed #sidebar {
   display: none;
 }
 

@@ -13,18 +13,17 @@
 
   <div id="ops">
     {% block ops_buttons %}
-    <a href="#op_about" data-panel-target="about" aria-label="about">⚙</a>
-    <a href="#op_routes" data-panel-target="routes" aria-label="routes">🔑</a>
-    <a href="#op_results" data-panel-target="results" aria-label="ready outputs">🧾</a>
+    <a href="#op_upload" data-panel-target="upload" aria-label="convert files" class="act">📂</a>
     <a href="#op_queue" data-panel-target="queue" aria-label="active jobs">🕒</a>
-    <a href="#op_upload" data-panel-target="upload" aria-label="new batch" class="act">📂</a>
+    <a href="#op_results" data-panel-target="results" aria-label="ready outputs">🧾</a>
+    <a href="#op_routes" data-panel-target="routes" aria-label="routes">🔑</a>
+    <a href="#op_about" data-panel-target="about" aria-label="about">ℹ️</a>
     {% endblock %}
   </div>
 
-  {% block pathbar %}{% endblock %}
-  {% block sidebar %}{% endblock %}
-
   <div id="wrap">
+    {% block pathbar %}{% endblock %}
+    {% block sidebar %}{% endblock %}
     {% block body %}{% endblock %}
   </div>
 

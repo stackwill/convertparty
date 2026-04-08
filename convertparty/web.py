@@ -127,6 +127,7 @@ def build_web_app(storage, jobs, converter, queue=None):
             Rule("/jobs/<job_id>/status", endpoint="job_status"),
             Rule("/jobs/<job_id>/bundle", endpoint="job_bundle"),
             Rule("/results/<result_id>", endpoint="result_download"),
+            Rule("/results/<result_id>/delete", endpoint="result_delete", methods=["POST", "DELETE"]),
         ]
     )
 
@@ -245,6 +246,19 @@ def build_web_app(storage, jobs, converter, queue=None):
                 mimetype="application/octet-stream",
                 headers={"Content-Disposition": f'attachment; filename="{record.filename}"'},
             )
+
+        if endpoint == "result_delete":
+            if request.method not in {"POST", "DELETE"}:
+                raise NotFound()
+            if not storage.delete_result(values["result_id"]):
+                raise NotFound()
+            if request.accept_mimetypes.best == "application/json":
+                return Response(
+                    json.dumps({"ok": True, "result_id": values["result_id"]}),
+                    mimetype="application/json",
+                )
+            query = urlencode({"info": "ready output removed"})
+            return redirect(f"/?{query}")
 
         raise NotFound()
 

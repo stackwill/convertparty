@@ -28,13 +28,18 @@
     }
   }
 
-  function setActivePanel(target) {
+  function setActivePanel(target, updateHash = true) {
     if (!target) return;
     for (const panel of panels) {
       panel.classList.toggle("act", panel.id === `op_${target}`);
     }
     for (const trigger of document.querySelectorAll("[data-panel-target]")) {
       trigger.classList.toggle("act", trigger.dataset.panelTarget === target);
+    }
+    if (updateHash) {
+      if (window.location.hash !== `#op_${target}`) {
+        window.history.replaceState(null, "", `#op_${target}`);
+      }
     }
   }
 
@@ -84,13 +89,13 @@
     }
   }
 
-  function fillOutputSelect(select, outputs) {
+  function fillOutputSelect(select, outputs, hasFiles) {
     if (!select) return;
     select.innerHTML = "";
     if (!outputs.length) {
       const option = document.createElement("option");
       option.value = "";
-      option.textContent = "no shared output available";
+      option.textContent = "no output files available for this file type";
       select.appendChild(option);
       select.disabled = true;
       return;
@@ -117,13 +122,33 @@
     const files = [...fileInput.files];
     fillFileList(fileList, files);
     const outputs = sharedOutputs(files);
-    fillOutputSelect(outputSelect, outputs);
+    fillOutputSelect(outputSelect, outputs, files.length > 0);
     submitButton.disabled = outputs.length === 0;
-    hint.textContent = !files.length
-      ? "supported outputs for the current selection will appear here automatically."
-      : outputs.length
-        ? `shared outputs: ${outputs.join(", ")}`
-        : "these files do not share a supported output format.";
+    if (!files.length) {
+      hint.textContent = "supported outputs for the current selection will appear here automatically.";
+    } else if (outputs.length) {
+      hint.textContent = `shared outputs: ${outputs.join(", ")}`;
+    } else {
+      hint.innerHTML = 'no output files available for this file type. <a href="#op_routes" data-panel-target="routes">available conversions</a>';
+    }
+  }
+
+  async function removeReadyResult(resultId) {
+    if (!resultId) return;
+    const response = await fetch(`/results/${resultId}/delete`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "X-Requested-With": "fetch",
+      },
+    });
+    if (!response.ok) {
+      throw new Error("remove failed");
+    }
+    for (const item of document.querySelectorAll(`[data-result-id="${resultId}"]`)) {
+      item.remove();
+    }
+    showToast("ready output removed");
   }
 
   function updateTaskRow(container, task) {
@@ -206,16 +231,22 @@
 
   applySidebarState();
 
-  for (const trigger of document.querySelectorAll("[data-panel-target]")) {
-    trigger.addEventListener("click", (event) => {
-      event.preventDefault();
-      setActivePanel(trigger.dataset.panelTarget);
-    });
-  }
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-panel-target]");
+    if (!trigger) return;
+    event.preventDefault();
+    setActivePanel(trigger.dataset.panelTarget);
+  });
 
-  const activePanel = document.querySelector(".opview.act");
-  if (activePanel) {
-    setActivePanel(activePanel.id.replace(/^op_/, ""));
+  const hashMatch = window.location.hash.match(/^#op_(.+)$/);
+  const hashTarget = hashMatch ? hashMatch[1] : "";
+  if (hashTarget && document.getElementById(`op_${hashTarget}`)) {
+    setActivePanel(hashTarget, false);
+  } else {
+    const activePanel = document.querySelector(".opview.act");
+    if (activePanel) {
+      setActivePanel(activePanel.id.replace(/^op_/, ""), false);
+    }
   }
 
   for (const trigger of document.querySelectorAll("[data-sidebar-action]")) {
@@ -249,6 +280,33 @@
   if (dashboardInput) {
     dashboardInput.addEventListener("change", updateDashboardForm);
     updateDashboardForm();
+  }
+
+  for (const trigger of document.querySelectorAll("[data-remove-result]")) {
+    trigger.addEventListener("click", async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const resultId = trigger.dataset.removeResult;
+      try {
+        await removeReadyResult(resultId);
+      } catch (_err) {
+        showToast("could not remove ready output");
+      }
+    });
+  }
+
+  for (const item of document.querySelectorAll("[data-result-id]")) {
+    item.addEventListener("contextmenu", async (event) => {
+      if (!window.confirm("Remove this ready output?")) {
+        return;
+      }
+      event.preventDefault();
+      try {
+        await removeReadyResult(item.dataset.resultId);
+      } catch (_err) {
+        showToast("could not remove ready output");
+      }
+    });
   }
 
   const jobPanel = document.querySelector("[data-job-id]");

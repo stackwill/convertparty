@@ -79,5 +79,15 @@ class Storage:
             target.unlink()
         self.save_manifest()
 
+    def delete_result(self, result_id: str) -> bool:
+        record = self.results.pop(result_id, None)
+        if record is None:
+            return False
+        target = Path(record.stored_path)
+        if target.exists():
+            target.unlink()
+        self.save_manifest()
+        return True
+
     def cleanup_job(self, job_id: str) -> None:
         shutil.rmtree(self.upload_root / job_id, ignore_errors=True)

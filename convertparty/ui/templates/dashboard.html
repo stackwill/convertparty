@@ -1,43 +1,16 @@
 {% extends "base.html" %}
 
-{% block pathbar %}
-<h1 id="path">
-  <a href="/" id="entree">🌲</a>
-  <a href="/">convertparty</a>
-  <i></i>
-  <a href="/">dashboard</a>
-</h1>
-{% endblock %}
-
-{% block sidebar %}
-<div id="treepar">
-  <div id="treeh">
-    <a class="btn" href="#" data-sidebar-action="toggle" aria-label="toggle sidebar">▣</a>
-    <a class="btn" href="#" data-sidebar-action="wider" aria-label="widen sidebar">+</a>
-    <a class="btn" href="#" data-sidebar-action="narrower" aria-label="narrow sidebar">-</a>
-    <a class="btn" href="#" data-sidebar-action="reset" aria-label="reset sidebar">@</a>
-  </div>
-</div>
-
-<div id="tree" class="nowrap">
-  <ul id="treeul">
-    <li class="ntree tree-root">
-      <a href="/">□</a><a href="/" class="sel">dashboard</a>
-      <ul>
-        <li class="ntree"><a href="#op_upload" data-panel-target="upload">+</a><a href="#op_upload" data-panel-target="upload">new batch</a></li>
-        <li class="ntree"><a href="#op_queue" data-panel-target="queue">•</a><a href="#op_queue" data-panel-target="queue">active jobs ({{ active_jobs|length }})</a></li>
-        <li class="ntree"><a href="#op_results" data-panel-target="results">•</a><a href="#op_results" data-panel-target="results">ready outputs ({{ ready_results|length }})</a></li>
-        <li class="ntree"><a href="#op_routes" data-panel-target="routes">•</a><a href="#op_routes" data-panel-target="routes">supported routes ({{ support_overview|length }})</a></li>
-      </ul>
-    </li>
-  </ul>
-</div>
-{% endblock %}
-
 {% block body %}
 <div id="mainpane">
+  <h1 id="path">
+    <a href="/" id="entree">🧰</a>
+    <a href="/">convertparty</a>
+    <span class="path-sep" aria-hidden="true">&gt;</span>
+    <a href="/">dashboard</a>
+  </h1>
+
   <section id="op_upload" class="opview opbox act">
-    <h2>new batch</h2>
+    <h2>convert file(s)</h2>
     <form method="post" action="/jobs" enctype="multipart/form-data" class="upload-form" data-dashboard-form>
       <label class="dropzone">
         <span class="dropzone-title">drop files here</span>
@@ -49,7 +22,7 @@
         <label class="field">
           <span>output format</span>
           <select name="output_format" required data-output-select disabled>
-            <option value="">choose files first</option>
+            <option value="">no output files available for this file type</option>
           </select>
         </label>
         <button type="submit" data-submit-button disabled>convert</button>
@@ -57,18 +30,18 @@
 
       <p class="hint" data-format-hint>supported outputs for the current selection will appear here automatically.</p>
 
-      <div class="subsection">
-        <h3>selected files</h3>
-        <ul class="file-list" data-file-list>
-          <li class="empty">nothing staged yet.</li>
-        </ul>
-      </div>
+      <div class="home-grid">
+        <section class="subsection">
+          <h3>selected files</h3>
+          <ul class="file-list compact-list" data-file-list>
+            <li class="empty">nothing staged yet.</li>
+          </ul>
+        </section>
 
-      <div class="split-sections">
         <section class="subsection">
           <h3>active jobs</h3>
           {% if active_jobs %}
-          <ul class="summary-list">
+          <ul class="summary-list compact-list">
             {% for job in active_jobs %}
             <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
             {% endfor %}
@@ -81,9 +54,15 @@
         <section class="subsection">
           <h3>ready outputs</h3>
           {% if ready_results %}
-          <ul class="summary-list">
-            {% for record in ready_results %}
-            <li><a href="/results/{{ record.result_id }}">{{ record.filename }}</a><span>job {{ record.job_id[:8] }}</span></li>
+          <ul class="summary-list compact-list">
+            {% for record in ready_results[:5] %}
+            <li data-result-id="{{ record.result_id }}">
+              <a href="/results/{{ record.result_id }}">{{ record.filename }}</a>
+              <span class="summary-actions">
+                <span>job {{ record.job_id[:8] }}</span>
+                <button type="button" class="icon-action" data-remove-result="{{ record.result_id }}" aria-label="remove {{ record.filename }}">×</button>
+              </span>
+            </li>
             {% endfor %}
           </ul>
           {% else %}
@@ -112,7 +91,13 @@
     {% if ready_results %}
     <ul class="summary-list wide">
       {% for record in ready_results %}
-      <li><a href="/results/{{ record.result_id }}">{{ record.filename }}</a><span>job {{ record.job_id[:8] }}</span></li>
+      <li data-result-id="{{ record.result_id }}">
+        <a href="/results/{{ record.result_id }}">{{ record.filename }}</a>
+        <span class="summary-actions">
+          <span>job {{ record.job_id[:8] }}</span>
+          <button type="button" class="icon-action" data-remove-result="{{ record.result_id }}" aria-label="remove {{ record.filename }}">remove</button>
+        </span>
+      </li>
       {% endfor %}
     </ul>
     {% elif recent_jobs %}
@@ -128,9 +113,33 @@
 
   <section id="op_routes" class="opview opbox">
     <h2>supported routes</h2>
-    <ul class="summary-list wide">
+    <ul class="route-groups">
       {% for group in support_overview %}
-      <li><strong>{{ group.domain }}</strong><span>in: {{ group.inputs|join(", ") }} | out: {{ group.outputs|join(", ") }}</span></li>
+      <li class="route-group">
+        <div class="route-domain">
+          <strong>{{ group.domain }}</strong>
+          <span>{{ group.inputs|length }} in / {{ group.outputs|length }} out</span>
+        </div>
+        <div class="route-flow">
+          <div class="route-column">
+            <span class="route-label">from</span>
+            <div class="route-chips">
+              {% for ext in group.inputs %}
+              <span class="route-chip">{{ ext }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="route-arrow" aria-hidden="true">-&gt;</div>
+          <div class="route-column">
+            <span class="route-label">to</span>
+            <div class="route-chips">
+              {% for ext in group.outputs %}
+              <span class="route-chip route-chip-out">{{ ext }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </li>
       {% endfor %}
     </ul>
   </section>
@@ -138,15 +147,8 @@
   <section id="op_about" class="opview opbox">
     <h2>convertparty</h2>
     <p class="about-copy">Bulk conversion appliance using the copyparty browser shell as the UI reference.</p>
-    <p class="about-copy">Use the upload panel to queue a batch, monitor jobs here, and download results when they finish.</p>
+    <p class="about-copy">Convert one file or many, monitor running jobs here, and download results when they finish.</p>
   </section>
-</div>
-
-<div id="wfp">
-  <a href="#op_upload" id="goh" data-panel-target="upload">control-panel</a>
-  <a href="#op_queue" data-panel-target="queue">jobs</a>
-  <a href="#op_results" data-panel-target="results">results</a>
-  <a href="#op_routes" data-panel-target="routes">routes</a>
 </div>
 
 <script id="support-matrix" type="application/json">{{ support_matrix_json|safe }}</script>

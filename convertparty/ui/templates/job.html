@@ -3,48 +3,22 @@
 {% block title %}job {{ job.job_id }} · convertparty{% endblock %}
 
 {% block ops_buttons %}
-<a href="#op_about" data-panel-target="about" aria-label="about">⚙</a>
-<a href="#op_results" data-panel-target="results" aria-label="downloads">🧾</a>
+<a href="/#op_upload" aria-label="dashboard">📂</a>
 <a href="#op_queue" data-panel-target="queue" aria-label="job status" class="act">🕒</a>
-<a href="/" aria-label="dashboard">📂</a>
-{% endblock %}
-
-{% block pathbar %}
-<h1 id="path">
-  <a href="/" id="entree">🌲</a>
-  <a href="/">convertparty</a>
-  <i></i>
-  <a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a>
-</h1>
-{% endblock %}
-
-{% block sidebar %}
-<div id="treepar">
-  <div id="treeh">
-    <a class="btn" href="#" data-sidebar-action="toggle" aria-label="toggle sidebar">▣</a>
-    <a class="btn" href="#" data-sidebar-action="wider" aria-label="widen sidebar">+</a>
-    <a class="btn" href="#" data-sidebar-action="narrower" aria-label="narrow sidebar">-</a>
-    <a class="btn" href="#" data-sidebar-action="reset" aria-label="reset sidebar">@</a>
-  </div>
-</div>
-
-<div id="tree" class="nowrap">
-  <ul id="treeul">
-    <li class="ntree tree-root">
-      <a href="/">□</a><a href="/jobs/{{ job.job_id }}" class="sel">job {{ job.job_id[:8] }}</a>
-      <ul>
-        <li class="ntree"><a href="#op_queue" data-panel-target="queue">•</a><a href="#op_queue" data-panel-target="queue">tasks ({{ job.tasks|length }})</a></li>
-        <li class="ntree"><a href="#op_results" data-panel-target="results">•</a><a href="#op_results" data-panel-target="results">downloads ({{ payload.complete_count }})</a></li>
-        <li class="ntree"><a href="#op_about" data-panel-target="about">•</a><a href="#op_about" data-panel-target="about">output {{ job.output_format }}</a></li>
-        <li class="ntree"><a href="/">↩</a><a href="/">back to dashboard</a></li>
-      </ul>
-    </li>
-  </ul>
-</div>
+<a href="#op_results" data-panel-target="results" aria-label="downloads">🧾</a>
+<a href="/#op_routes" aria-label="available conversions">🔑</a>
+<a href="#op_about" data-panel-target="about" aria-label="about">ℹ️</a>
 {% endblock %}
 
 {% block body %}
 <div id="mainpane">
+  <h1 id="path">
+    <a href="/" id="entree">🧰</a>
+    <a href="/">convertparty</a>
+    <span class="path-sep" aria-hidden="true">&gt;</span>
+    <a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a>
+  </h1>
+
   <section id="op_queue" class="opview opbox act">
     <h2>job {{ job.job_id[:8] }}</h2>
     <p class="about-copy">output: {{ job.output_format }}{% if payload.download_url %} | download starts automatically when ready{% endif %}</p>
