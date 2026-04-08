@@ -4,11 +4,14 @@ from pathlib import Path
 
 import pytest
 
+from convertparty import __version__
 from convertparty.runtime_contract import (
     CONTAINER_CONFIG_DIR,
     CONTAINER_NAME,
     CONTAINER_STATE_DIR,
     DEFAULT_CONTAINER_PORT,
+    DEFAULT_IMAGE,
+    DEFAULT_IMAGE_TAG,
 )
 from convertparty.windows_docker import (
     DockerCheckResult,
@@ -37,6 +40,14 @@ def test_dockerfile_mentions_staged_linux_tools():
     dockerfile = Path("Dockerfile").read_text()
 
     assert "COPY build/tools/linux-x86_64 ./build/tools/linux-x86_64" in dockerfile
+
+
+def test_dockerfile_copies_wrapper_support_libs_for_staged_yq_tools():
+    dockerfile = Path("Dockerfile").read_text()
+    stage_script = Path("scripts/stage_tools.sh").read_text()
+
+    assert 'sys.path.insert(0, str(ROOT / "pylib"))' in stage_script
+    assert "COPY build/pylib ./build/pylib" in dockerfile
 
 
 def test_windows_paths_uses_expected_appdata_locations(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
@@ -82,6 +93,11 @@ def test_resolve_image_ref_prefers_environment_override(monkeypatch: pytest.Monk
     monkeypatch.setenv("CONVERTPARTY_IMAGE", "ghcr.io/acme/convertparty:v0.1.0")
 
     assert resolve_image_ref(default_image="ghcr.io/example/convertparty:latest") == "ghcr.io/acme/convertparty:v0.1.0"
+
+
+def test_default_image_ref_uses_version_tag():
+    assert DEFAULT_IMAGE == f"ghcr.io/convertparty/convertparty:{DEFAULT_IMAGE_TAG}"
+    assert DEFAULT_IMAGE_TAG == f"v{__version__}"
 
 
 def test_resolve_container_name_prefers_environment_override(monkeypatch: pytest.MonkeyPatch):
@@ -252,7 +268,32 @@ def test_launch_windows_mode_prints_short_operator_lines_on_success(
     out = capsys.readouterr().out
     assert "convertparty windows mode" in out
     assert "using Docker Desktop" in out
-    assert "image: ghcr.io/convertparty/convertparty:latest" in out
+    assert f"image: {DEFAULT_IMAGE}" in out
     assert f"config dir: {roaming / 'convertparty' / 'config'}" in out
     assert f"state dir: {local / 'convertparty' / 'state'}" in out
     assert "available @ http://127.0.0.1:4010/" in out
+
+
+def test_container_workflow_requests_packages_write_permission():
+    workflow = Path(".github/workflows/container.yml").read_text()
+
+    assert "packages: write" in workflow
+    assert "ghcr.io" in workflow
+    assert "GITHUB_TOKEN" in workflow
+
+
+def test_container_workflow_builds_and_smoke_tests_image():
+    workflow = Path(".github/workflows/container.yml").read_text()
+
+    assert "docker build" in workflow
+    assert "docker run --rm convertparty:${{ github.sha }} yq -n" in workflow
+    assert "http://127.0.0.1:13923/" in workflow
+    assert "docker push" in workflow
+
+
+def test_release_workflow_builds_linux_sfx_artifact():
+    workflow = Path(".github/workflows/release.yml").read_text()
+
+    assert "python scripts/build_sfx.py" in workflow
+    assert "dist/convertparty-sfx.py" in workflow
+    assert "upload-artifact" in workflow

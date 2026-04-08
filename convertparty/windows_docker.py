@@ -11,6 +11,7 @@ from convertparty.runtime_contract import (
     CONTAINER_CONFIG_DIR,
     CONTAINER_NAME,
     CONTAINER_STATE_DIR,
+    DEFAULT_IMAGE,
     DEFAULT_CONTAINER_PORT,
     DEFAULT_PORT,
     ENV_CONTAINER_NAME,
@@ -18,8 +19,6 @@ from convertparty.runtime_contract import (
     WINDOWS_CONFIG_SUBDIR,
     WINDOWS_STATE_SUBDIR,
 )
-
-DEFAULT_IMAGE = "ghcr.io/convertparty/convertparty:latest"
 
 
 @dataclass(frozen=True)
@@ -64,7 +63,8 @@ def check_docker_desktop() -> DockerCheckResult:
 
 
 def resolve_image_ref(*, default_image: str = DEFAULT_IMAGE) -> str:
-    return os.environ.get(ENV_IMAGE, default_image)
+    override = os.environ.get(ENV_IMAGE, "").strip()
+    return override or default_image
 
 
 def resolve_container_name() -> str:

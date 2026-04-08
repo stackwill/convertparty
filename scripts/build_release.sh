@@ -32,7 +32,7 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   echo "[build] docker available; building image smoke artifact"
   docker build -t "$DOCKER_IMAGE_REF" .
   echo "[build] running docker smoke check"
-  docker run --rm "$DOCKER_IMAGE_REF" --help >/dev/null
+  docker run --rm "$DOCKER_IMAGE_REF" yq -n '.build = "ok"' >/dev/null
 else
   echo "[build] docker unavailable or unusable; skipping docker image smoke check"
 fi

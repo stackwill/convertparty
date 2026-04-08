@@ -12,7 +12,7 @@ The release bundle stages conversion-only copies of the native toolchains it nee
 
 On Linux, the SFX extracts the bundled runtime and immediately launches `convertparty.main` against the staged Linux tool bundle.
 
-On Windows, the same SFX extracts the Python runtime payload and hands off to the Docker-backed launcher path instead of trying to configure the Linux toolchain directly.
+On Windows, the same SFX extracts the Python runtime payload and hands off to the Docker-backed launcher path instead of trying to configure the Linux toolchain directly. That path is provisionary for now: it expects Docker Desktop plus a published container image for the same release.
 
 ## Dev
 
@@ -43,21 +43,26 @@ Build the release appliance artifacts:
 bash scripts/build_release.sh
 ```
 
-That rebuilds the Linux SFX and, when Docker is installed, also performs a local Docker image smoke check. If Docker is missing, the script prints a skip message and still produces the Linux SFX artifacts.
+That rebuilds the Linux SFX and, when Docker is installed, also performs a local Docker image smoke check that exercises the staged `yq` wrapper. If Docker is missing, the script prints a skip message and still produces the Linux SFX artifacts.
 
 ## Docker Image
 
-The repo also supports packaging the appliance as a Docker image. The image copies the staged Linux tools from `build/tools/linux-x86_64`, runs `convertparty.main`, and exposes port `3923`.
+The repo also supports packaging the appliance as a Docker image. The image copies the staged Linux tools from `build/tools/linux-x86_64`, copies the staged Python support tree from `build/pylib` for wrapper-backed tools such as `yq` / `xq` / `tomlq`, runs `convertparty.main`, and exposes port `3923`.
 
-Build it after staging tools:
+Build it after staging tools and the bundled Python support tree:
 
 ```bash
 bash scripts/stage_tools.sh
+python scripts/build_sfx.py
 docker build -t convertparty:local .
 docker run --rm -p 3923:3923 convertparty:local
 ```
 
 The Windows launcher uses this container model: Docker Desktop hosts the Linux appliance runtime, while Windows stores config and state on the host and mounts them into the container.
+
+By default the Windows launcher resolves a pinned image reference matching the app version, currently `ghcr.io/convertparty/convertparty:v0.1.0`. Override it with `CONVERTPARTY_IMAGE` if you need a preview tag or digest-pinned ref published by CI.
+
+This is not a self-contained Windows converter build. It is a Windows launcher for the published Linux container artifact.
 
 ## Smoke Test
 

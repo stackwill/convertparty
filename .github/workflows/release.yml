@@ -1,0 +1,47 @@
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  linux-sfx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packaging dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .[dev] yq argcomplete PyYAML tomlkit xmltodict
+
+      - name: Install native runtime packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg imagemagick pandoc jq poppler-utils dcraw p7zip-full libreoffice calibre duckdb tectonic
+
+      - name: Build Linux SFX
+        run: |
+          bash scripts/stage_tools.sh
+          python scripts/build_sfx.py
+
+      - name: Upload Linux SFX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: convertparty-sfx
+          path: dist/convertparty-sfx.py
+
+      - name: Attach Linux SFX to tagged release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/convertparty-sfx.py

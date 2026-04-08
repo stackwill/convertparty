@@ -123,13 +123,14 @@ def _cleanup_stale_workdirs(current: Path) -> list[str]:
             continue
 
         marker = _runtime_marker_path(candidate)
-        if marker.exists():
-            try:
-                payload = json.loads(marker.read_text())
-                if _pid_is_running(int(payload.get("pid", 0))):
-                    continue
-            except (OSError, ValueError, json.JSONDecodeError):
-                pass
+        if not marker.exists():
+            continue
+        try:
+            payload = json.loads(marker.read_text())
+            if _pid_is_running(int(payload.get("pid", 0))):
+                continue
+        except (OSError, ValueError, json.JSONDecodeError):
+            continue
         _remove_tree(candidate)
         removed.append(candidate.name)
     return removed
