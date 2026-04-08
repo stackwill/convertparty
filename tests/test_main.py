@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
+import convertparty.main as main_mod
+from convertparty.runtime_contract import DEFAULT_CONTAINER_PORT, DEFAULT_PORT
+
 from convertparty.main import (
     build_parser,
     choose_state_dir,
@@ -89,3 +94,24 @@ def test_tool_status_map_reports_bundled_optional_tools(tmp_path: Path):
     assert status["xq"] == "bundled"
     assert status["tomlq"] == "bundled"
     assert status["dcraw"] == "bundled"
+
+
+def test_runtime_contract_defaults_match_launcher_expectations():
+    assert DEFAULT_PORT == 3923
+    assert DEFAULT_CONTAINER_PORT == 3923
+
+
+def test_main_dispatches_to_windows_launcher(monkeypatch: pytest.MonkeyPatch):
+    called: dict[str, object] = {}
+
+    def fake_launch_windows(*, argv: list[str]) -> int:
+        called["argv"] = argv
+        return 0
+
+    monkeypatch.setattr(main_mod.sys, "platform", "win32")
+    monkeypatch.setattr(main_mod, "launch_windows_mode", fake_launch_windows)
+
+    exit_code = main_mod.run(argv=["--port", "4010"])
+
+    assert exit_code == 0
+    assert called["argv"] == ["--port", "4010"]

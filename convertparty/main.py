@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime
+import json
 import os
 from pathlib import Path
 import platform
@@ -13,12 +14,22 @@ from werkzeug.serving import WSGIRequestHandler, make_server
 from convertparty import __version__
 from convertparty.app import create_app
 from convertparty.qr import qr_text
+from convertparty.runtime_contract import DEFAULT_HOST, DEFAULT_PORT
+
+try:
+    from convertparty.windows_docker import launch_windows_mode
+except ModuleNotFoundError as exc:
+    if exc.name != "convertparty.windows_docker":
+        raise
+
+    def launch_windows_mode(*, argv: list[str]) -> int:
+        raise RuntimeError("windows launcher is not available")
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="convertparty")
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=3923)
+    parser.add_argument("--host", default=DEFAULT_HOST)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--state-dir", type=Path)
     parser.add_argument("--bundle-dir", type=Path)
     parser.set_defaults(qr=True)
@@ -230,8 +241,21 @@ def _print_styled_startup(
         _emit_console_line("listen", _ansi(url, _fg(224, 228, 232)), color=(122, 203, 255))
 
 
-def main() -> None:
-    args = build_parser().parse_args()
+def _post_startup_notes() -> list[str]:
+    raw = os.environ.pop("CONVERTPARTY_POST_STARTUP_NOTES", "").strip()
+    if not raw:
+        return []
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return [raw]
+    if not isinstance(payload, list):
+        return [raw]
+    return [str(item) for item in payload if str(item).strip()]
+
+
+def _run_linux_mode(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     state_dir = choose_state_dir(args.state_dir)
     bundle_dir = args.bundle_dir or state_dir / "bundle"
     env = prefer_bundled_tools(bundle_dir) if args.bundle_dir else dict(os.environ)
@@ -273,9 +297,26 @@ def main() -> None:
             print("", flush=True)
             print(qr_text(qr_target), flush=True)
             print("", flush=True)
+    for note in _post_startup_notes():
+        if _supports_color():
+            _emit_console_line("cleanup", _ansi(note, _fg(224, 228, 232)), color=(214, 162, 86))
+        else:
+            print(note, flush=True)
     app = create_app(state_dir=state_dir, bundle_dir=args.bundle_dir)
     server = make_server(args.host, args.port, app, threaded=True, request_handler=QuietRequestHandler)
     server.serve_forever()
+    return 0
+
+
+def run(argv: list[str] | None = None) -> int:
+    if sys.platform == "win32":
+        return launch_windows_mode(argv=list(argv or sys.argv[1:]))
+    _run_linux_mode(argv)
+    return 0
+
+
+def main() -> None:
+    raise SystemExit(run())
 
 
 if __name__ == "__main__":
