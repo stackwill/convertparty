@@ -212,6 +212,10 @@ PDF_INPUTS = ("pdf",)
 PDF_OUTPUTS = ("txt",)
 RAW_INPUTS = ("arw", "cr2", "cr3", "dng", "nef", "nrw", "orf", "pef", "raf", "rw2", "sr2", "x3f")
 RAW_OUTPUTS = ("png", "jpg", "webp", "tiff")
+STRUCTURED_INPUTS = ("json", "yaml", "yml", "xml", "toml")
+STRUCTURED_OUTPUTS = ("json", "yaml", "toml")
+TABULAR_INPUTS = ("csv", "tsv", "json", "jsonl", "parquet")
+TABULAR_OUTPUTS = ("csv", "tsv", "json", "jsonl", "parquet")
 
 COMPOUND_SUFFIXES = {
     "tar.gz": "tar.gz",
@@ -247,7 +251,14 @@ OUTPUT_PRIORITY = (
     "odt",
     "rtf",
     "txt",
+    "json",
+    "yaml",
+    "toml",
     "md",
+    "csv",
+    "tsv",
+    "jsonl",
+    "parquet",
     "7z",
     "zip",
     "tar.gz",
@@ -260,9 +271,11 @@ OUTPUT_PRIORITY = (
 
 def detect_available_tools() -> set[str]:
     tools: set[str] = set()
-    for name in ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext"):
+    for name in ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "duckdb"):
         if shutil.which(name):
             tools.add(name)
+    if shutil.which("yq") and shutil.which("xq") and shutil.which("tomlq"):
+        tools.add("structured")
     if detect_raw_tool():
         tools.add("raw")
     return tools
@@ -300,6 +313,10 @@ class RouteRegistry:
         if "raw" in tools:
             raw_outputs = RAW_OUTPUTS if "magick" in tools else ("tiff",)
             _add_routes(routes, "image", "raw", RAW_INPUTS, raw_outputs)
+        if "structured" in tools:
+            _add_routes(routes, "structured", "structured", STRUCTURED_INPUTS, STRUCTURED_OUTPUTS)
+        if "duckdb" in tools:
+            _add_routes(routes, "data", "duckdb", TABULAR_INPUTS, TABULAR_OUTPUTS)
 
         return cls(routes=routes)
 

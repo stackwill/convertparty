@@ -12,6 +12,8 @@ from convertparty.adapters.libreoffice import convert_with_soffice
 from convertparty.adapters.pandoc import build_pandoc_command
 from convertparty.adapters.poppler import build_pdftotext_command
 from convertparty.adapters.raw import convert_raw_image
+from convertparty.adapters.structured import convert_structured
+from convertparty.adapters.tabular import convert_tabular
 from convertparty.registry import RouteRegistry
 
 
@@ -52,6 +54,12 @@ class Converter:
             return
         if route.adapter_name == "raw":
             convert_raw_image(source_path, dest_path, env=self.env)
+            return
+        if route.adapter_name == "structured":
+            convert_structured(source_path, dest_path, env=self.env)
+            return
+        if route.adapter_name == "duckdb":
+            convert_tabular(source_path, dest_path, env=self.env)
             return
 
         raise AdapterError(f"adapter not implemented: {route.adapter_name}")

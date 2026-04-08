@@ -68,3 +68,11 @@ def test_registry_exposes_expanded_pandoc_routes():
     assert registry.resolve("table.csv", "gfm") is not None
     assert registry.resolve("notes.opml", "html5") is not None
     assert registry.resolve("notes.tsv", "zimwiki") is not None
+
+
+def test_registry_exposes_structured_and_tabular_routes():
+    registry = RouteRegistry.default(available_tools={"structured", "duckdb"})
+    assert registry.resolve("settings.json", "yaml") is not None
+    assert registry.resolve("config.xml", "toml") is not None
+    assert registry.resolve("rows.csv", "parquet") is not None
+    assert registry.resolve("rows.jsonl", "tsv") is not None
