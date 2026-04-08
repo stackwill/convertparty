@@ -115,3 +115,10 @@ def test_main_dispatches_to_windows_launcher(monkeypatch: pytest.MonkeyPatch):
 
     assert exit_code == 0
     assert called["argv"] == ["--port", "4010"]
+
+
+def test_main_returns_failure_when_windows_launcher_fails(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(main_mod.sys, "platform", "win32")
+    monkeypatch.setattr(main_mod, "launch_windows_mode", lambda *, argv: 1)
+
+    assert main_mod.run([]) == 1
