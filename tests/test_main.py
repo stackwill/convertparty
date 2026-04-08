@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import convertparty.main as main_mod
-from convertparty.runtime_contract import DEFAULT_CONTAINER_PORT, DEFAULT_PORT
+from convertparty.runtime_contract import DEFAULT_CONTAINER_PORT, DEFAULT_HOST, DEFAULT_PORT
 
 from convertparty.main import (
     build_parser,
@@ -20,8 +20,8 @@ from convertparty.main import (
 def test_build_parser_exposes_default_host_and_port():
     parser = build_parser()
     args = parser.parse_args([])
-    assert args.host == "0.0.0.0"
-    assert args.port == 3923
+    assert args.host == DEFAULT_HOST
+    assert args.port == DEFAULT_PORT
 
 
 def test_choose_state_dir_prefers_explicit_path(tmp_path: Path):
