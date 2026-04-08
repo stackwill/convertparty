@@ -20,3 +20,9 @@ def test_mark_downloaded_removes_file_after_success(tmp_path):
     storage.mark_downloaded(record.result_id, output)
     assert storage.results[record.result_id].downloaded is True
     assert not output.exists()
+
+
+def test_output_path_strips_compound_archive_suffix(tmp_path):
+    storage = Storage(tmp_path)
+    output = storage.output_path("job-1", "task-1", "bundle.tar.gz", "zip")
+    assert output.name == "task-1-bundle.zip"

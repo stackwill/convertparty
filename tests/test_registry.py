@@ -4,7 +4,7 @@ from convertparty.registry import RouteRegistry
 
 
 def test_registry_resolves_audio_route_to_ffmpeg():
-    registry = RouteRegistry.default()
+    registry = RouteRegistry.default(available_tools={"ffmpeg"})
     route = registry.resolve("demo.mp3", "flac")
     assert route is not None
     assert route.adapter_name == "ffmpeg"
@@ -12,16 +12,38 @@ def test_registry_resolves_audio_route_to_ffmpeg():
 
 
 def test_registry_rejects_unknown_pair():
-    registry = RouteRegistry.default()
+    registry = RouteRegistry.default(available_tools={"ffmpeg", "magick", "pandoc", "tectonic", "7z"})
     assert registry.resolve("demo.xyz", "pdf") is None
 
 
 def test_registry_lists_shared_outputs_for_same_domain_batch():
-    registry = RouteRegistry.default()
+    registry = RouteRegistry.default(available_tools={"ffmpeg"})
     outputs = registry.shared_outputs(["demo.wav", "voice.m4a"])
     assert outputs[:3] == ["mp3", "flac", "opus"]
 
 
 def test_registry_rejects_impossible_mixed_batch_output():
-    registry = RouteRegistry.default()
+    registry = RouteRegistry.default(available_tools={"ffmpeg", "magick"})
     assert registry.shared_outputs(["demo.wav", "sheet.png"]) == []
+
+
+def test_registry_normalizes_compound_archive_extensions():
+    registry = RouteRegistry.default(available_tools={"7z"})
+    assert registry.extension_for("sample.tgz") == "tar.gz"
+    assert registry.extension_for("sample.tbz2") == "tar.bz2"
+    route = registry.resolve("sample.tgz", "zip")
+    assert route is not None
+    assert route.adapter_name == "archive"
+
+
+def test_registry_exposes_calibre_and_poppler_routes_when_available():
+    registry = RouteRegistry.default(available_tools={"ebook-convert", "pdftotext"})
+    assert registry.resolve("book.azw3", "epub") is not None
+    pdf_to_txt = registry.resolve("scan.pdf", "txt")
+    assert pdf_to_txt is not None
+    assert pdf_to_txt.adapter_name == "poppler"
+
+
+def test_registry_limits_pandoc_pdf_without_tectonic():
+    registry = RouteRegistry.default(available_tools={"pandoc"})
+    assert registry.resolve("notes.md", "pdf") is None

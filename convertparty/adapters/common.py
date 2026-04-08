@@ -27,13 +27,15 @@ class AdapterError(RuntimeError):
 def run_subprocess(
     cmd: list[str],
     *,
+    cwd: Path | None = None,
     env: dict[str, str] | None = None,
     timeout: int = 600,
-) -> None:
+) -> subprocess.CompletedProcess[str]:
     try:
-        subprocess.run(
+        return subprocess.run(
             cmd,
             check=True,
+            cwd=str(cwd) if cwd is not None else None,
             env=env,
             timeout=timeout,
             stdout=subprocess.PIPE,

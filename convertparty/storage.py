@@ -50,9 +50,18 @@ class Storage:
         return self.upload_root / job_id / f"{task_id}-{safe_name}"
 
     def output_path(self, job_id: str, task_id: str, source_name: str, output_ext: str) -> Path:
-        stem = Path(source_name).stem or "output"
+        stem = self._source_stem(source_name)
         filename = f"{stem}.{output_ext.lstrip('.')}"
         return self.output_root / job_id / f"{task_id}-{filename}"
+
+    def _source_stem(self, source_name: str) -> str:
+        name = Path(source_name).name
+        lowered = name.lower()
+        for suffix in (".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst"):
+            if lowered.endswith(suffix):
+                return name[: -len(suffix)]
+        stem = Path(source_name).stem
+        return stem or "output"
 
     def create_result(self, job_id: str, task_id: str, filename: str, stored_path: Path | None = None) -> ResultRecord:
         if stored_path is None:

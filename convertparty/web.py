@@ -43,10 +43,25 @@ def _format_size(num_bytes: int) -> str:
     return f"{num_bytes} B"
 
 
+def _display_extension(path: Path | str, *, default: str = "-") -> str:
+    suffixes = [suffix.lower() for suffix in Path(path).suffixes]
+    if not suffixes:
+        return default
+    if len(suffixes) >= 2 and suffixes[-2:] == [".tar", ".gz"]:
+        return "tar.gz"
+    if len(suffixes) >= 2 and suffixes[-2:] == [".tar", ".xz"]:
+        return "tar.xz"
+    if len(suffixes) >= 2 and suffixes[-2:] == [".tar", ".bz2"]:
+        return "tar.bz2"
+    if len(suffixes) >= 2 and suffixes[-2:] == [".tar", ".zst"]:
+        return "tar.zst"
+    return suffixes[-1].lstrip(".")
+
+
 def _task_row_payload(storage, job, task) -> dict[str, str]:
-    source_ext = Path(task.source_name).suffix.lower() or "-"
+    source_ext = _display_extension(task.source_name)
     output_name = task.output_filename or task.source_name
-    output_ext = Path(output_name).suffix.lower() or f".{job.output_format}"
+    output_ext = _display_extension(output_name, default=job.output_format)
     size = "-"
     if task.result_id:
         record = storage.results.get(task.result_id)
@@ -121,7 +136,7 @@ def _dashboard_rows(storage, jobs, registry) -> list[dict[str, str]]:
                 "name": record.filename,
                 "meta": f"job {record.job_id[:8]}",
                     "size": _format_size(Path(record.stored_path).stat().st_size) if Path(record.stored_path).exists() else "-",
-                "ext": Path(record.filename).suffix.lstrip(".") or "out",
+                "ext": _display_extension(record.filename, default="out"),
                 "date": "ready",
             }
         )

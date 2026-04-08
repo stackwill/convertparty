@@ -3,18 +3,26 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+import shutil
 
 from convertparty.adapters.common import Route
+from convertparty.adapters.raw import detect_raw_tool
 
 
 AUDIO_INPUTS = (
     "aac",
     "ac3",
+    "adts",
     "aiff",
     "alac",
     "amr",
+    "ape",
+    "asf",
     "au",
     "caf",
+    "dsf",
+    "dts",
+    "eac3",
     "flac",
     "m4a",
     "mka",
@@ -26,8 +34,11 @@ AUDIO_INPUTS = (
     "wav",
     "wma",
 )
-AUDIO_OUTPUTS = ("mp3", "flac", "opus", "m4a", "wav")
+AUDIO_OUTPUTS = ("mp3", "flac", "opus", "m4a", "wav", "adts", "oga")
 VIDEO_INPUTS = (
+    "3g2",
+    "3gp",
+    "asf",
     "avi",
     "flv",
     "m2ts",
@@ -42,11 +53,14 @@ VIDEO_INPUTS = (
     "webm",
     "wmv",
 )
-VIDEO_OUTPUTS = ("mp4", "mp3", "flac", "opus", "m4a", "wav")
+VIDEO_OUTPUTS = ("mp4", "webm", "mov", "mp3", "flac", "opus", "m4a", "wav")
 IMAGE_INPUTS = (
     "avif",
     "bmp",
+    "cur",
+    "dds",
     "gif",
+    "hdr",
     "heic",
     "heif",
     "ico",
@@ -70,26 +84,144 @@ IMAGE_INPUTS = (
     "xbm",
     "xpm",
 )
-IMAGE_OUTPUTS = ("png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico")
+IMAGE_OUTPUTS = ("png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico", "heic", "heif", "jxl", "jp2")
 DOCUMENT_INPUTS = (
+    "commonmark",
+    "commonmark_x",
+    "creole",
+    "djot",
+    "docbook",
     "docx",
+    "dokuwiki",
     "epub",
+    "fb2",
+    "gfm",
     "htm",
     "html",
+    "ipynb",
+    "jats",
+    "jira",
+    "latex",
+    "man",
     "markdown",
     "md",
+    "mediawiki",
+    "muse",
     "odt",
     "org",
     "rst",
     "rtf",
     "text",
     "tex",
+    "textile",
+    "txt",
+    "typst",
+    "vimwiki",
+)
+DOCUMENT_OUTPUTS = ("pdf", "html", "epub", "docx", "odt", "rtf", "txt", "md", "asciidoc", "docbook", "fb2", "jira", "man", "mediawiki", "pptx", "typst")
+OFFICE_TEXT_INPUTS = ("doc", "docm", "docx", "odt", "rtf")
+OFFICE_TEXT_OUTPUTS = ("pdf", "html", "txt", "docx", "odt", "rtf")
+OFFICE_SHEET_INPUTS = ("csv", "ods", "xls", "xlsx")
+OFFICE_SHEET_OUTPUTS = ("pdf", "html", "csv", "ods", "xlsx")
+OFFICE_SLIDE_INPUTS = ("odp", "ppt", "pptx")
+OFFICE_SLIDE_OUTPUTS = ("pdf", "html", "odp", "pptx")
+EBOOK_INPUTS = (
+    "azw",
+    "azw3",
+    "azw4",
+    "cbc",
+    "cb7",
+    "cbr",
+    "cbz",
+    "chm",
+    "djv",
+    "djvu",
+    "docx",
+    "epub",
+    "fb2",
+    "fbz",
+    "htm",
+    "html",
+    "htmlz",
+    "kepub",
+    "lit",
+    "lrf",
+    "markdown",
+    "md",
+    "mobi",
+    "odt",
+    "pdb",
+    "pdf",
+    "pml",
+    "pmlz",
+    "rb",
+    "rtf",
+    "snb",
+    "tcr",
+    "text",
     "txt",
 )
-DOCUMENT_OUTPUTS = ("pdf", "html", "epub", "docx", "odt", "rtf", "txt", "md")
-ARCHIVE_INPUTS = ("7z", "tar", "zip")
-ARCHIVE_OUTPUTS: tuple[str, ...] = ()
-OUTPUT_PRIORITY = ("pdf", "mp4", "mp3", "flac", "opus", "m4a", "wav", "png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico", "html", "epub", "docx", "odt", "rtf", "txt", "md", "7z")
+EBOOK_OUTPUTS = ("epub", "azw3", "mobi", "fb2", "pdf")
+ARCHIVE_INPUTS = ("7z", "zip", "rar", "tar", "tar.gz", "tar.xz", "tar.bz2", "tar.zst", "gz", "xz", "bz2", "zst")
+ARCHIVE_OUTPUTS = ("7z", "zip", "tar", "tar.gz", "tar.xz", "tar.bz2", "tar.zst")
+PDF_INPUTS = ("pdf",)
+PDF_OUTPUTS = ("txt",)
+RAW_INPUTS = ("arw", "cr2", "cr3", "dng", "nef", "nrw", "orf", "pef", "raf", "rw2", "sr2", "x3f")
+RAW_OUTPUTS = ("png", "jpg", "webp", "tiff")
+
+COMPOUND_SUFFIXES = {
+    "tar.gz": "tar.gz",
+    "tar.xz": "tar.xz",
+    "tar.bz2": "tar.bz2",
+    "tar.zst": "tar.zst",
+    "tgz": "tar.gz",
+    "txz": "tar.xz",
+    "tbz2": "tar.bz2",
+    "tbz": "tar.bz2",
+    "tzst": "tar.zst",
+}
+OUTPUT_PRIORITY = (
+    "pdf",
+    "mp4",
+    "webm",
+    "mp3",
+    "flac",
+    "opus",
+    "m4a",
+    "wav",
+    "png",
+    "jpg",
+    "webp",
+    "avif",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "html",
+    "epub",
+    "docx",
+    "odt",
+    "rtf",
+    "txt",
+    "md",
+    "7z",
+    "zip",
+    "tar.gz",
+    "tar.xz",
+    "tar.bz2",
+    "tar.zst",
+    "tar",
+)
+
+
+def detect_available_tools() -> set[str]:
+    tools: set[str] = set()
+    for name in ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext"):
+        if shutil.which(name):
+            tools.add(name)
+    if detect_raw_tool():
+        tools.add("raw")
+    return tools
 
 
 @dataclass
@@ -97,27 +229,54 @@ class RouteRegistry:
     routes: list[Route]
 
     @classmethod
-    def default(cls) -> "RouteRegistry":
+    def default(cls, available_tools: set[str] | None = None) -> "RouteRegistry":
+        tools = detect_available_tools() if available_tools is None else available_tools
         routes: list[Route] = []
-        routes.extend(Route("audio", "ffmpeg", AUDIO_INPUTS, output_ext) for output_ext in AUDIO_OUTPUTS)
-        routes.extend(Route("video", "ffmpeg", VIDEO_INPUTS, output_ext) for output_ext in VIDEO_OUTPUTS)
-        routes.extend(Route("image", "imagemagick", IMAGE_INPUTS, output_ext) for output_ext in IMAGE_OUTPUTS)
-        routes.extend(Route("document", "pandoc", DOCUMENT_INPUTS, output_ext) for output_ext in DOCUMENT_OUTPUTS)
-        routes.extend(Route("archive", "archive", ARCHIVE_INPUTS, output_ext) for output_ext in ARCHIVE_OUTPUTS)
-        return cls(
-            routes=routes
-        )
+
+        if "ffmpeg" in tools:
+            _add_routes(routes, "audio", "ffmpeg", AUDIO_INPUTS, AUDIO_OUTPUTS)
+            _add_routes(routes, "video", "ffmpeg", VIDEO_INPUTS, VIDEO_OUTPUTS)
+        if "magick" in tools:
+            _add_routes(routes, "image", "imagemagick", IMAGE_INPUTS, IMAGE_OUTPUTS)
+        if {"pandoc"} <= tools:
+            pandoc_outputs = tuple(ext for ext in DOCUMENT_OUTPUTS if ext != "pdf")
+            _add_routes(routes, "document", "pandoc", DOCUMENT_INPUTS, pandoc_outputs)
+            if "tectonic" in tools:
+                _add_routes(routes, "document", "pandoc", DOCUMENT_INPUTS, ("pdf",))
+        if "soffice" in tools:
+            _add_routes(routes, "office", "libreoffice", OFFICE_TEXT_INPUTS, OFFICE_TEXT_OUTPUTS)
+            _add_routes(routes, "office", "libreoffice", OFFICE_SHEET_INPUTS, OFFICE_SHEET_OUTPUTS)
+            _add_routes(routes, "office", "libreoffice", OFFICE_SLIDE_INPUTS, OFFICE_SLIDE_OUTPUTS)
+        if "ebook-convert" in tools:
+            _add_routes(routes, "ebook", "calibre", EBOOK_INPUTS, EBOOK_OUTPUTS)
+        if "7z" in tools:
+            _add_routes(routes, "archive", "archive", ARCHIVE_INPUTS, ARCHIVE_OUTPUTS)
+        if "pdftotext" in tools:
+            _add_routes(routes, "document", "poppler", PDF_INPUTS, PDF_OUTPUTS)
+        if "raw" in tools:
+            raw_outputs = RAW_OUTPUTS if "magick" in tools else ("tiff",)
+            _add_routes(routes, "image", "raw", RAW_INPUTS, raw_outputs)
+
+        return cls(routes=routes)
 
     def resolve(self, source_name: str, output_ext: str) -> Route | None:
         source_ext = self.extension_for(source_name)
-        target_ext = output_ext.lower().lstrip(".")
+        target_ext = self.normalize_extension(output_ext)
         for route in self.routes:
             if source_ext in route.input_exts and route.output_ext == target_ext and source_ext != target_ext:
                 return route
         return None
 
     def extension_for(self, source_name: str) -> str:
-        return Path(source_name).suffix.lstrip(".").lower()
+        lowered = Path(source_name).name.lower().lstrip(".")
+        for suffix, canonical in sorted(COMPOUND_SUFFIXES.items(), key=lambda item: len(item[0]), reverse=True):
+            if lowered.endswith(f".{suffix}") or lowered == suffix:
+                return canonical
+        return self.normalize_extension(Path(source_name).suffix.lstrip("."))
+
+    def normalize_extension(self, ext: str) -> str:
+        value = ext.lower().lstrip(".")
+        return COMPOUND_SUFFIXES.get(value, value)
 
     def outputs_for_source(self, source_name: str) -> list[str]:
         source_ext = self.extension_for(source_name)
@@ -151,21 +310,18 @@ class RouteRegistry:
         }
 
     def support_overview(self) -> list[dict[str, object]]:
-        groups = [
-            ("audio", AUDIO_INPUTS, AUDIO_OUTPUTS),
-            ("video", VIDEO_INPUTS, VIDEO_OUTPUTS),
-            ("image", IMAGE_INPUTS, IMAGE_OUTPUTS),
-            ("document", DOCUMENT_INPUTS, DOCUMENT_OUTPUTS),
-            ("archive", ARCHIVE_INPUTS, ARCHIVE_OUTPUTS),
-        ]
+        grouped_inputs: dict[str, set[str]] = defaultdict(set)
+        grouped_outputs: dict[str, set[str]] = defaultdict(set)
+        for route in self.routes:
+            grouped_inputs[route.domain].update(route.input_exts)
+            grouped_outputs[route.domain].add(route.output_ext)
         return [
             {
                 "domain": domain,
-                "inputs": list(inputs),
-                "outputs": list(outputs),
+                "inputs": sorted(grouped_inputs[domain]),
+                "outputs": sorted(grouped_outputs[domain], key=self._output_sort_key),
             }
-            for domain, inputs, outputs in groups
-            if outputs
+            for domain in sorted(grouped_outputs)
         ]
 
     def _output_sort_key(self, ext: str) -> tuple[int, str]:
@@ -173,3 +329,13 @@ class RouteRegistry:
             return (OUTPUT_PRIORITY.index(ext), ext)
         except ValueError:
             return (len(OUTPUT_PRIORITY), ext)
+
+
+def _add_routes(
+    routes: list[Route],
+    domain: str,
+    adapter_name: str,
+    input_exts: tuple[str, ...],
+    output_exts: tuple[str, ...],
+) -> None:
+    routes.extend(Route(domain, adapter_name, input_exts, output_ext) for output_ext in output_exts)
