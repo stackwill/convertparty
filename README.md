@@ -8,6 +8,8 @@ The main build output for this project is the self-extracting SFX in [`dist/conv
 
 When the project is considered "built", that means the current source tree has been packed into a freshly rebuilt SFX payload, not just that the local source files are updated.
 
+The release bundle stages conversion-only copies of the native toolchains it needs, including `ffmpeg`, `ImageMagick`, `pandoc`, `tectonic`, `7z`, `LibreOffice`, and `Calibre`. The LibreOffice and Calibre launchers are wrapped so the staged bundle stays relocatable and does not depend on system install paths.
+
 ## Dev
 
 ```bash

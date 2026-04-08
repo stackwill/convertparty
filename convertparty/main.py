@@ -50,9 +50,19 @@ def prefer_bundled_tools(bundle_root: Path) -> dict[str, str]:
     env = dict(os.environ)
     bin_dir = bundle_root / "bin"
     lib_dir = bundle_root / "lib"
+    libreoffice_program = bundle_root / "opt" / "libreoffice" / "program"
+    calibre_root = bundle_root / "opt" / "calibre"
+    calibre_lib = calibre_root / "lib"
+    calibre_share = calibre_root / "share" / "calibre"
     env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}" if env.get("PATH") else str(bin_dir)
     if lib_dir.exists():
         env["LD_LIBRARY_PATH"] = f"{lib_dir}:{env.get('LD_LIBRARY_PATH', '')}" if env.get("LD_LIBRARY_PATH") else str(lib_dir)
+    if libreoffice_program.exists():
+        env["LD_LIBRARY_PATH"] = (
+            f"{libreoffice_program}:{env.get('LD_LIBRARY_PATH', '')}"
+            if env.get("LD_LIBRARY_PATH")
+            else str(libreoffice_program)
+        )
     magick_config = bundle_root / "etc" / "ImageMagick-7"
     if magick_config.exists():
         env["MAGICK_CONFIGURE_PATH"] = str(magick_config)
@@ -66,6 +76,15 @@ def prefer_bundled_tools(bundle_root: Path) -> dict[str, str]:
     tectonic_cache = bundle_root / "cache" / "Tectonic"
     if tectonic_cache.exists():
         env["TECTONIC_CACHE_DIR"] = str(tectonic_cache)
+    if calibre_lib.exists():
+        env["CALIBRE_PYTHON_PATH"] = str(calibre_lib)
+        env["CALIBRE_EXTENSIONS_PATH"] = str(calibre_lib / "calibre" / "plugins")
+        env["CALIBRE_EXECUTABLES_PATH"] = str(bin_dir)
+    if calibre_share.exists():
+        env["CALIBRE_RESOURCES_PATH"] = str(calibre_share)
+        system_plugins = calibre_share / "system-plugins"
+        if system_plugins.exists():
+            env["CALIBRE_SYSTEM_PLUGINS_PATH"] = str(system_plugins)
     return env
 
 
@@ -87,7 +106,7 @@ def discover_lan_ip() -> str | None:
 
 
 def tool_status_map(bundle_dir: Path | None) -> dict[str, str]:
-    names = ("ffmpeg", "magick", "pandoc", "tectonic", "7z")
+    names = ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert")
     tool_bin = bundle_dir / "bin" if bundle_dir else None
     status: dict[str, str] = {}
     for name in names:

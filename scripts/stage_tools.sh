@@ -8,7 +8,8 @@ LIB="$TARGET/lib"
 ETC="$TARGET/etc"
 SHARE="$TARGET/share"
 CACHE="$TARGET/cache"
-mkdir -p "$BIN" "$LIB" "$ETC" "$SHARE" "$CACHE"
+OPT="$TARGET/opt"
+mkdir -p "$BIN" "$LIB" "$ETC" "$SHARE" "$CACHE" "$OPT"
 
 copy_libs() {
   local source="$1"
@@ -34,8 +35,92 @@ copy_tool() {
   fi
 }
 
+copy_tree_trimmed() {
+  local source="$1"
+  local target="$2"
+  shift 2
+  local removal
+
+  rm -rf "$target"
+  cp -a "$source" "$target"
+  for removal in "$@"; do
+    rm -rf "$target/$removal"
+  done
+}
+
+write_shell_wrapper() {
+  local target="$1"
+  cat >"$target" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+export LD_LIBRARY_PATH="${ROOT}/opt/libreoffice/program${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+exec "${ROOT}/opt/libreoffice/program/soffice" "$@"
+EOF
+  chmod +x "$target"
+}
+
+write_calibre_wrapper() {
+  local target="$1"
+  cat >"$target" <<'EOF'
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CALIBRE_ROOT = ROOT / "opt" / "calibre"
+CALIBRE_LIB = CALIBRE_ROOT / "lib"
+CALIBRE_SHARE = CALIBRE_ROOT / "share" / "calibre"
+CALIBRE_PLUGINS = CALIBRE_LIB / "calibre" / "plugins"
+
+os.environ.setdefault("CALIBRE_PYTHON_PATH", str(CALIBRE_LIB))
+os.environ.setdefault("CALIBRE_RESOURCES_PATH", str(CALIBRE_SHARE))
+os.environ.setdefault("CALIBRE_EXTENSIONS_PATH", str(CALIBRE_PLUGINS))
+os.environ.setdefault("CALIBRE_EXECUTABLES_PATH", str(ROOT / "bin"))
+sys.path.insert(0, str(CALIBRE_LIB))
+sys.resources_location = str(CALIBRE_SHARE)
+sys.extensions_location = str(CALIBRE_PLUGINS)
+sys.executables_location = str(ROOT / "bin")
+sys.system_plugins_location = str(CALIBRE_SHARE / "system-plugins")
+
+from calibre.ebooks.conversion.cli import main
+
+raise SystemExit(main())
+EOF
+  chmod +x "$target"
+}
+
+stage_libreoffice() {
+  local source="/usr/lib/libreoffice"
+  local target="$OPT/libreoffice"
+  copy_tree_trimmed "$source" "$target" help sdk readmes
+  write_shell_wrapper "$BIN/soffice"
+  ln -sf soffice "$BIN/libreoffice"
+}
+
+stage_calibre() {
+  local lib_source="/usr/lib/calibre"
+  local share_source="/usr/share/calibre"
+  local lib_target="$OPT/calibre/lib"
+  local share_target="$OPT/calibre/share/calibre"
+
+  rm -rf "$OPT/calibre"
+  mkdir -p "$lib_target" "$share_target"
+  cp -a "$lib_source/." "$lib_target/"
+  cp -a "$share_source/." "$share_target/"
+  rm -rf \
+    "$share_target/content-server" \
+    "$share_target/editor-help" \
+    "$share_target/quick_start"
+  write_calibre_wrapper "$BIN/ebook-convert"
+}
+
 rm -rf "$TARGET"
-mkdir -p "$BIN" "$LIB" "$ETC" "$SHARE" "$CACHE"
+mkdir -p "$BIN" "$LIB" "$ETC" "$SHARE" "$CACHE" "$OPT"
 
 copy_tool ffmpeg "$(command -v ffmpeg || true)"
 copy_tool magick "$(command -v magick || true)"
@@ -45,6 +130,9 @@ copy_tool tectonic "$(command -v tectonic || true)"
 if [[ -x /usr/lib/7zip/7z ]]; then
   copy_binary /usr/lib/7zip/7z 7z
 fi
+
+stage_libreoffice
+stage_calibre
 
 if [[ -d /etc/ImageMagick-7 ]]; then
   cp -a /etc/ImageMagick-7 "$ETC/"
