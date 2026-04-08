@@ -124,7 +124,12 @@ def ensure_image_present(image_ref: str) -> None:
     )
     if inspect.returncode == 0:
         return
-    pull = subprocess.run(["docker", "pull", image_ref], check=False)
+    pull = subprocess.run(
+        ["docker", "pull", image_ref],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
     if pull.returncode != 0:
         raise RuntimeError(f"failed to pull image: {image_ref}")
 
@@ -134,6 +139,11 @@ def _parse_windows_launcher_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args, _unknown = parser.parse_known_args(argv)
     return args
+
+
+def _print_launcher_error(message: str) -> int:
+    print(message, flush=True)
+    return 1
 
 
 def launch_windows_mode(argv: list[str]) -> int:
@@ -146,17 +156,30 @@ def launch_windows_mode(argv: list[str]) -> int:
 
     image_ref = resolve_image_ref()
     container_name = resolve_container_name()
-    ensure_image_present(image_ref)
-    replace_managed_container(container_name=container_name)
+    try:
+        ensure_image_present(image_ref)
+    except RuntimeError:
+        return _print_launcher_error(f"Unable to prepare image: {image_ref}")
+
+    try:
+        replace_managed_container(container_name=container_name)
+    except RuntimeError:
+        return _print_launcher_error(f"Unable to replace managed container: {container_name}")
+
     run_args = build_docker_run_args(
         image_ref=image_ref,
         host_port=args.port,
         container_name=container_name,
         paths=paths,
     )
-    launched = subprocess.run(run_args, check=False)
+    launched = subprocess.run(
+        run_args,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
     if launched.returncode != 0:
-        return launched.returncode
+        return _print_launcher_error("Unable to start Docker container.")
 
     print("convertparty windows mode", flush=True)
     print("using Docker Desktop", flush=True)

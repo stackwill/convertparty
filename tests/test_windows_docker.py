@@ -16,6 +16,7 @@ from convertparty.windows_docker import (
     build_docker_run_args,
     check_docker_desktop,
     ensure_image_present,
+    launch_windows_mode,
     replace_managed_container,
     resolve_container_name,
     resolve_image_ref,
@@ -128,9 +129,11 @@ def test_replace_managed_container_skips_absent_container(monkeypatch: pytest.Mo
 
 def test_ensure_image_present_pulls_when_image_missing(monkeypatch: pytest.MonkeyPatch):
     commands: list[list[str]] = []
+    kwargs_list: list[dict[str, object]] = []
 
     def fake_run(args: list[str], **_: object):
         commands.append(args)
+        kwargs_list.append(_)
         code = 1 if args[:3] == ["docker", "image", "inspect"] else 0
         return type("Result", (), {"returncode": code})()
 
@@ -142,3 +145,100 @@ def test_ensure_image_present_pulls_when_image_missing(monkeypatch: pytest.Monke
         ["docker", "image", "inspect", "ghcr.io/example/convertparty:latest"],
         ["docker", "pull", "ghcr.io/example/convertparty:latest"],
     ]
+    assert kwargs_list[1]["stdout"] is not None
+    assert kwargs_list[1]["stderr"] is not None
+
+
+def test_launch_windows_mode_returns_requirement_message_when_docker_missing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    monkeypatch.setattr(
+        "convertparty.windows_docker.check_docker_desktop",
+        lambda: DockerCheckResult(cli_found=False, daemon_reachable=False),
+    )
+
+    assert launch_windows_mode([]) == 1
+    assert capsys.readouterr().out.strip() == windows_requirement_message()
+
+
+def test_launch_windows_mode_handles_image_pull_failure(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    monkeypatch.setattr(
+        "convertparty.windows_docker.check_docker_desktop",
+        lambda: DockerCheckResult(cli_found=True, daemon_reachable=True),
+    )
+    monkeypatch.setattr(
+        "convertparty.windows_docker.ensure_image_present",
+        lambda image_ref: (_ for _ in ()).throw(RuntimeError(f"failed to pull image: {image_ref}")),
+    )
+
+    assert launch_windows_mode([]) == 1
+    assert "Unable to prepare image:" in capsys.readouterr().out
+
+
+def test_launch_windows_mode_returns_nonzero_when_docker_run_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    monkeypatch.setattr(
+        "convertparty.windows_docker.check_docker_desktop",
+        lambda: DockerCheckResult(cli_found=True, daemon_reachable=True),
+    )
+    monkeypatch.setattr("convertparty.windows_docker.ensure_image_present", lambda _image_ref: None)
+    monkeypatch.setattr("convertparty.windows_docker.replace_managed_container", lambda *, container_name: None)
+
+    def fake_run(args: list[str], **_: object):
+        assert args[:2] == ["docker", "run"]
+        return type("Result", (), {"returncode": 7})()
+
+    monkeypatch.setattr("convertparty.windows_docker.subprocess.run", fake_run)
+
+    assert launch_windows_mode(["--port", "4010"]) == 1
+    assert "Unable to start Docker container." in capsys.readouterr().out
+
+
+def test_launch_windows_mode_prints_short_operator_lines_on_success(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+):
+    roaming = tmp_path / "Roaming"
+    local = tmp_path / "Local"
+    monkeypatch.setenv("APPDATA", str(roaming))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    monkeypatch.setattr(
+        "convertparty.windows_docker.check_docker_desktop",
+        lambda: DockerCheckResult(cli_found=True, daemon_reachable=True),
+    )
+    monkeypatch.setattr("convertparty.windows_docker.ensure_image_present", lambda _image_ref: None)
+    monkeypatch.setattr("convertparty.windows_docker.replace_managed_container", lambda *, container_name: None)
+
+    def fake_run(args: list[str], **kwargs: object):
+        assert args[:2] == ["docker", "run"]
+        assert kwargs["stdout"] is not None
+        assert kwargs["stderr"] is not None
+        return type("Result", (), {"returncode": 0})()
+
+    monkeypatch.setattr("convertparty.windows_docker.subprocess.run", fake_run)
+
+    assert launch_windows_mode(["--port", "4010"]) == 0
+
+    out = capsys.readouterr().out
+    assert "convertparty windows mode" in out
+    assert "using Docker Desktop" in out
+    assert "image: ghcr.io/convertparty/convertparty:latest" in out
+    assert f"config dir: {roaming / 'convertparty' / 'config'}" in out
+    assert f"state dir: {local / 'convertparty' / 'state'}" in out
+    assert "available @ http://127.0.0.1:4010/" in out
