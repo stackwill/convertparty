@@ -15,6 +15,13 @@ def test_missing_job_returns_404(client):
     assert response.status_code == 404
 
 
+def test_favicon_is_served(client):
+    response = client.get("/favicon.ico")
+    assert response.status_code == 200
+    assert response.mimetype == "image/x-icon"
+    assert len(response.data) > 0
+
+
 def test_upload_creates_job_and_redirects(client):
     response = client.post(
         "/jobs",

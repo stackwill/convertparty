@@ -152,6 +152,7 @@ def build_web_app(storage, jobs, converter, queue=None):
     url_map = Map(
         [
             Rule("/", endpoint="dashboard"),
+            Rule("/favicon.ico", endpoint="favicon"),
             Rule("/jobs", endpoint="create_job", methods=["POST"]),
             Rule("/jobs/<job_id>", endpoint="job"),
             Rule("/jobs/<job_id>/status", endpoint="job_status"),
@@ -193,6 +194,12 @@ def build_web_app(storage, jobs, converter, queue=None):
                 error=request.args.get("error", "").strip(),
                 info=request.args.get("info", "").strip(),
             )
+
+        if endpoint == "favicon":
+            favicon_path = static_root / "favicon.ico"
+            if not favicon_path.exists():
+                raise NotFound()
+            return Response(favicon_path.read_bytes(), mimetype="image/x-icon")
 
         if endpoint == "create_job":
             upload_files = [item for item in request.files.getlist("files") if item and item.filename]

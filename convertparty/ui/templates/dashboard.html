@@ -113,30 +113,32 @@
 
   <section id="op_routes" class="opview opbox">
     <h2>supported routes</h2>
-    <ul class="route-list">
+    <p class="routes-intro">Grouped by conversion stack so you can see the actual input and output coverage at a glance.</p>
+    <ul class="route-list" aria-label="supported conversion routes">
       {% for group in support_overview %}
       <li class="route-row">
         <div class="route-head">
-          <strong>{{ group.domain }}</strong>
-          <span>{{ group.inputs|length }} in / {{ group.outputs|length }} out</span>
-        </div>
-        <div class="route-flow">
-          <div class="route-side">
-            <span class="route-label">from</span>
-            <div class="route-chips">
-              {% for ext in group.inputs %}
-              <span class="route-chip">{{ ext }}</span>
-              {% endfor %}
-            </div>
+          <div>
+            <strong>{{ group.domain }}</strong>
+            <span>{{ group.inputs|length }} in / {{ group.outputs|length }} out</span>
           </div>
-          <div class="route-arrow" aria-hidden="true">-&gt;</div>
-          <div class="route-side">
-            <span class="route-label">to</span>
-            <div class="route-chips">
-              {% for ext in group.outputs %}
-              <span class="route-chip route-chip-out">{{ ext }}</span>
+        </div>
+        <div class="route-columns">
+          <div class="route-copy">
+            <span class="route-label">accepts</span>
+            <p class="route-values">
+              {% for ext in group.inputs %}
+              <span class="route-ext">{{ ext }}</span>{% if not loop.last %}, {% endif %}
               {% endfor %}
-            </div>
+            </p>
+          </div>
+          <div class="route-copy">
+            <span class="route-label">exports</span>
+            <p class="route-values route-values-out">
+              {% for ext in group.outputs %}
+              <span class="route-ext">{{ ext }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </p>
           </div>
         </div>
       </li>
