@@ -8,6 +8,7 @@
   const panels = [...document.querySelectorAll(".opview")];
   const SIDEBAR_KEY = "convertparty_sidebar_width";
   const SIDEBAR_COLLAPSED_KEY = "convertparty_sidebar_collapsed";
+  const pendingResultDeletes = new Set();
 
   function applySidebarState() {
     if (!body) return;
@@ -133,16 +134,56 @@
     }
   }
 
+  function markResultPending(resultId, pending) {
+    for (const item of document.querySelectorAll(`[data-result-id="${resultId}"]`)) {
+      item.classList.toggle("pending-remove", pending);
+    }
+    for (const trigger of document.querySelectorAll(`[data-remove-result="${resultId}"]`)) {
+      trigger.disabled = pending;
+    }
+  }
+
+  function flushPendingResultDeletes() {
+    for (const resultId of pendingResultDeletes) {
+      const url = `/results/${resultId}/delete`;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob(["1"], { type: "text/plain" }));
+      } else {
+        fetch(url, {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            Accept: "application/json",
+            "X-Requested-With": "fetch",
+          },
+        }).catch(() => {});
+      }
+    }
+  }
+
   async function removeReadyResult(resultId) {
-    if (!resultId) return;
-    const response = await fetch(`/results/${resultId}/delete`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "X-Requested-With": "fetch",
-      },
-    });
-    if (!response.ok) {
+    if (!resultId || pendingResultDeletes.has(resultId)) return;
+    pendingResultDeletes.add(resultId);
+    markResultPending(resultId, true);
+    let response;
+    try {
+      response = await fetch(`/results/${resultId}/delete`, {
+        method: "POST",
+        keepalive: true,
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          "X-Requested-With": "fetch",
+        },
+      });
+    } catch (_err) {
+      pendingResultDeletes.delete(resultId);
+      markResultPending(resultId, false);
+      throw new Error("remove failed");
+    }
+    pendingResultDeletes.delete(resultId);
+    if (!response.ok && response.status !== 404) {
+      markResultPending(resultId, false);
       throw new Error("remove failed");
     }
     for (const item of document.querySelectorAll(`[data-result-id="${resultId}"]`)) {
@@ -236,6 +277,8 @@
   if (body) {
     showToast(body.dataset.flashError || body.dataset.flashInfo || "");
   }
+
+  window.addEventListener("pagehide", flushPendingResultDeletes);
 
   applySidebarState();
 

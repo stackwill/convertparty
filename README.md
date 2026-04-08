@@ -18,6 +18,19 @@ python -m pip install -e . pytest
 python -m pytest
 ```
 
+Run the local web app without building the SFX:
+
+```bash
+scripts/run_dev.sh
+```
+
+Optional overrides:
+
+```bash
+HOST=0.0.0.0 PORT=4010 scripts/run_dev.sh
+scripts/run_dev.sh --qr
+```
+
 ## Smoke Test
 
 ```bash

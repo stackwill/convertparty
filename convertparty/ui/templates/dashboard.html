@@ -43,7 +43,7 @@
           {% if active_jobs %}
           <ul class="summary-list compact-list">
             {% for job in active_jobs %}
-            <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
+            <li class="job-entry"><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
             {% endfor %}
           </ul>
           {% else %}
@@ -78,7 +78,7 @@
     {% if active_jobs %}
     <ul class="summary-list wide">
       {% for job in active_jobs %}
-      <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
+      <li class="job-entry"><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
       {% endfor %}
     </ul>
     {% else %}
