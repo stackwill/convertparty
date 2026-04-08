@@ -85,7 +85,7 @@
     for (const file of files) {
       const item = document.createElement("li");
       const ext = extensionFor(file.name) || "unknown";
-      item.innerHTML = `<span>${file.name}</span><code>${ext}</code>`;
+      item.innerHTML = `<span class="frontpage-name">${file.name}</span><span class="frontpage-meta">${ext}</span>`;
       list.appendChild(item);
     }
   }

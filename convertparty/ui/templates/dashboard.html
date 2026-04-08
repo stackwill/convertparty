@@ -33,7 +33,7 @@
       <div class="home-grid">
         <section class="subsection">
           <h3>selected files</h3>
-          <ul class="file-list compact-list" data-file-list>
+          <ul class="file-list compact-list frontpage-list" data-file-list>
             <li class="empty">nothing staged yet.</li>
           </ul>
         </section>
@@ -41,7 +41,7 @@
         <section class="subsection">
           <h3>active jobs</h3>
           {% if active_jobs %}
-          <ul class="summary-list compact-list">
+          <ul class="summary-list compact-list frontpage-list">
             {% for job in active_jobs %}
             <li class="job-entry"><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
             {% endfor %}
@@ -54,7 +54,7 @@
         <section class="subsection">
           <h3>ready outputs</h3>
           {% if ready_results %}
-          <ul class="summary-list compact-list">
+          <ul class="summary-list compact-list frontpage-list">
             {% for record in ready_results[:5] %}
             <li data-result-id="{{ record.result_id }}">
               <a href="/results/{{ record.result_id }}">{{ record.filename }}</a>
