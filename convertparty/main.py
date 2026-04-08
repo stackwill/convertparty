@@ -106,11 +106,20 @@ def discover_lan_ip() -> str | None:
 
 
 def tool_status_map(bundle_dir: Path | None) -> dict[str, str]:
-    names = ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert")
+    names = ("ffmpeg", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "dcraw")
     tool_bin = bundle_dir / "bin" if bundle_dir else None
     status: dict[str, str] = {}
     for name in names:
         bundled = tool_bin / name if tool_bin is not None else None
+        if name == "dcraw":
+            bundled_alt = tool_bin / "dcraw_emu" if tool_bin is not None else None
+            if (bundled is not None and bundled.exists()) or (bundled_alt is not None and bundled_alt.exists()):
+                status[name] = "bundled"
+            elif _which("dcraw") or _which("dcraw_emu"):
+                status[name] = "host"
+            else:
+                status[name] = "missing"
+            continue
         if bundled is not None and bundled.exists():
             status[name] = "bundled"
         elif _which(name):

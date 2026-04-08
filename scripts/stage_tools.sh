@@ -94,9 +94,35 @@ EOF
   chmod +x "$target"
 }
 
+write_7z_wrapper() {
+  local target="$1"
+  cat >"$target" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+exec "${ROOT}/opt/7zip/7z" "$@"
+EOF
+  chmod +x "$target"
+}
+
+stage_7zip() {
+  local source="/usr/lib/7zip"
+  local target="$OPT/7zip"
+  [[ -d "$source" ]] || return 0
+  rm -rf "$target"
+  cp -a "$source" "$target"
+  copy_libs "$source/7z"
+  if [[ -f "$source/7z.so" ]]; then
+    copy_libs "$source/7z.so"
+  fi
+  write_7z_wrapper "$BIN/7z"
+}
+
 stage_libreoffice() {
   local source="/usr/lib/libreoffice"
   local target="$OPT/libreoffice"
+  [[ -d "$source" ]] || return 0
   copy_tree_trimmed "$source" "$target" help sdk readmes
   write_shell_wrapper "$BIN/soffice"
   ln -sf soffice "$BIN/libreoffice"
@@ -107,6 +133,7 @@ stage_calibre() {
   local share_source="/usr/share/calibre"
   local lib_target="$OPT/calibre/lib"
   local share_target="$OPT/calibre/share/calibre"
+  [[ -d "$lib_source" && -d "$share_source" ]] || return 0
 
   rm -rf "$OPT/calibre"
   mkdir -p "$lib_target" "$share_target"
@@ -126,10 +153,10 @@ copy_tool ffmpeg "$(command -v ffmpeg || true)"
 copy_tool magick "$(command -v magick || true)"
 copy_tool pandoc "$(command -v pandoc || true)"
 copy_tool tectonic "$(command -v tectonic || true)"
-
-if [[ -x /usr/lib/7zip/7z ]]; then
-  copy_binary /usr/lib/7zip/7z 7z
-fi
+copy_tool pdftotext "$(command -v pdftotext || true)"
+copy_tool dcraw "$(command -v dcraw || true)"
+copy_tool dcraw_emu "$(command -v dcraw_emu || true)"
+stage_7zip
 
 stage_libreoffice
 stage_calibre

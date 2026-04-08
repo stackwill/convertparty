@@ -34,12 +34,19 @@ def build_soffice_command(source: Path, out_dir: Path, output_ext: str) -> list[
     ]
 
 
-def convert_with_soffice(source: Path, dest: Path, *, env: dict[str, str] | None = None) -> None:
+def convert_with_soffice(
+    source: Path,
+    dest: Path,
+    *,
+    output_ext: str | None = None,
+    env: dict[str, str] | None = None,
+) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=str(dest.parent)) as tmpdir:
         out_dir = Path(tmpdir)
-        run_subprocess(build_soffice_command(source, out_dir, dest.suffix), env=env)
-        expected = out_dir / f"{source.stem}{dest.suffix}"
+        target_ext = (output_ext or dest.suffix).lower().lstrip(".")
+        run_subprocess(build_soffice_command(source, out_dir, target_ext), env=env)
+        expected = out_dir / f"{source.stem}.{target_ext}"
         if expected.exists():
             expected.replace(dest)
             return

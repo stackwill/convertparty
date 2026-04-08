@@ -8,6 +8,7 @@ from convertparty.main import (
     format_announce_lines,
     format_startup_banner,
     prefer_bundled_tools,
+    tool_status_map,
 )
 
 
@@ -48,6 +49,15 @@ def test_prefer_bundled_tools_prepends_bundle_bin(tmp_path: Path):
     assert env["PATH"].split(":")[0] == str(tmp_path / "bundle" / "bin")
 
 
+def test_prefer_bundled_tools_sets_calibre_env_when_present(tmp_path: Path):
+    bundle = tmp_path / "bundle"
+    (bundle / "opt" / "calibre" / "lib" / "calibre" / "plugins").mkdir(parents=True)
+    (bundle / "opt" / "calibre" / "share" / "calibre").mkdir(parents=True)
+    env = prefer_bundled_tools(bundle)
+    assert env["CALIBRE_PYTHON_PATH"] == str(bundle / "opt" / "calibre" / "lib")
+    assert env["CALIBRE_RESOURCES_PATH"] == str(bundle / "opt" / "calibre" / "share" / "calibre")
+
+
 def test_runtime_banner_keeps_compact_structure(tmp_path: Path):
     banner = format_startup_banner(
         version="0.1.0",
@@ -59,3 +69,13 @@ def test_runtime_banner_keeps_compact_structure(tmp_path: Path):
     assert banner.splitlines()[0] == "convertparty v0.1.0"
     assert "tools:" in banner
     assert "state dir:" in banner
+
+
+def test_tool_status_map_reports_bundled_optional_tools(tmp_path: Path):
+    bundle = tmp_path / "bundle"
+    (bundle / "bin").mkdir(parents=True)
+    (bundle / "bin" / "pdftotext").write_text("")
+    (bundle / "bin" / "dcraw_emu").write_text("")
+    status = tool_status_map(bundle)
+    assert status["pdftotext"] == "bundled"
+    assert status["dcraw"] == "bundled"
