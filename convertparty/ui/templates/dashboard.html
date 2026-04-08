@@ -28,6 +28,16 @@
         <button type="submit" data-submit-button disabled>convert</button>
       </div>
 
+      <div class="conversion-options-shell is-hidden" data-conversion-shell>
+        <button type="button" class="conversion-options-toggle" data-conversion-toggle aria-expanded="false">
+          <span>conversion options</span>
+          <span class="conversion-options-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="conversion-options-tray" data-conversion-tray hidden>
+          <div class="conversion-options-grid" data-conversion-options></div>
+        </div>
+      </div>
+
       <p class="hint" data-format-hint>supported outputs for the current selection will appear here automatically.</p>
 
       <div class="home-grid">
@@ -144,4 +154,5 @@
 </div>
 
 <script id="support-matrix" type="application/json">{{ support_matrix_json|safe }}</script>
+<script id="conversion-option-matrix" type="application/json">{{ conversion_option_matrix_json|safe }}</script>
 {% endblock %}

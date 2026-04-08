@@ -16,6 +16,7 @@ from werkzeug.routing import Map, Rule
 from werkzeug.utils import redirect
 from werkzeug.wrappers import Request, Response
 
+from convertparty.conversion_options import build_option_matrix, normalize_submitted_options, schema_for_selection
 from convertparty.jobs import QueueItem
 
 
@@ -164,6 +165,7 @@ def build_web_app(storage, jobs, converter, queue=None):
     static_root = Path(__file__).resolve().parent / "ui" / "static"
     asset_version = str(int(time.time()))
     registry = converter.registry
+    option_matrix = build_option_matrix(registry)
     url_map = Map(
         [
             Rule("/", endpoint="dashboard"),
@@ -193,6 +195,7 @@ def build_web_app(storage, jobs, converter, queue=None):
                 flash_info=info,
                 support_matrix=support_matrix,
                 support_matrix_json=json.dumps(support_matrix),
+                conversion_option_matrix_json=json.dumps(option_matrix),
                 support_overview=registry.support_overview(),
                 srv_info=_disk_banner(storage.root),
                 asset_version=asset_version,
@@ -231,7 +234,11 @@ def build_web_app(storage, jobs, converter, queue=None):
                     error="that output format is not available for the selected files",
                     status=400,
                 )
-            job = jobs.create_job(source_names, output_format)
+            option_schema = schema_for_selection(registry, source_names, output_format)
+            conversion_options, option_errors = normalize_submitted_options(request.form, option_schema)
+            if option_errors:
+                return render_dashboard(error="; ".join(option_errors), status=400)
+            job = jobs.create_job(source_names, output_format, conversion_options=conversion_options)
             for item, task in zip(upload_files, job.tasks, strict=False):
                 source_path = storage.save_upload(job.job_id, task.task_id, item.filename, item.stream.read())
                 if queue is not None:
@@ -242,6 +249,7 @@ def build_web_app(storage, jobs, converter, queue=None):
                             source_path=source_path,
                             source_name=item.filename,
                             output_format=job.output_format,
+                            conversion_options=job.conversion_options,
                         )
                     )
             return redirect(f"/jobs/{job.job_id}")

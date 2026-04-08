@@ -8,6 +8,7 @@ def test_dashboard_page_renders(client):
     assert response.status_code == 200
     assert b"convertparty" in response.data
     assert b"supported routes" in response.data
+    assert b"conversion-option-matrix" in response.data
 
 
 def test_missing_job_returns_404(client):
@@ -30,6 +31,39 @@ def test_upload_creates_job_and_redirects(client):
     )
     assert response.status_code == 302
     assert "/jobs/" in response.headers["Location"]
+
+
+def test_upload_persists_valid_conversion_options(client, app):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "mp3",
+            "audio_bitrate": "192k",
+            "audio_sample_rate": "44100",
+            "files": (BytesIO(b"fake-wave"), "demo.wav"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    job = next(iter(app.jobs.jobs.values()))
+    assert job.conversion_options == {
+        "audio_bitrate": "192k",
+        "audio_sample_rate": "44100",
+    }
+
+
+def test_upload_rejects_invalid_conversion_option_value(client):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "mp3",
+            "audio_bitrate": "999k",
+            "files": (BytesIO(b"fake-wave"), "demo.wav"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"invalid value for bitrate" in response.data
 
 
 def test_upload_rejects_unsupported_output_for_selected_files(client):

@@ -177,6 +177,63 @@
   color: var(--fg-weak);
 }
 
+.conversion-options-shell {
+  display: grid;
+  gap: 0.5em;
+}
+
+.conversion-options-shell.is-hidden {
+  display: none;
+}
+
+.conversion-options-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  width: fit-content;
+  min-width: 14em;
+  padding: 0.28em 0.55em;
+  color: var(--a);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--bg-u5);
+  border-radius: 0.25em;
+  box-shadow: none;
+}
+
+.conversion-options-toggle:hover {
+  background: var(--bg-d2);
+}
+
+.conversion-options-caret {
+  color: var(--fg-weak);
+  font-size: 0.9em;
+}
+
+.conversion-options-tray {
+  padding: 0.8em 0.9em 0.85em;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0.3em;
+}
+
+.conversion-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75em;
+  align-items: start;
+}
+
+.conversion-options-copy {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--fg-weak);
+}
+
+.conversion-field {
+  min-width: 0;
+}
+
 .summary-list li span,
 .file-list li span {
   color: var(--fg-weak);

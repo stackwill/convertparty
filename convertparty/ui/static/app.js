@@ -3,8 +3,10 @@
   const toastBody = document.getElementById("toastb");
   const toastClose = document.getElementById("toastc");
   const supportNode = document.getElementById("support-matrix");
+  const optionNode = document.getElementById("conversion-option-matrix");
   const body = document.body;
   const supportMatrix = supportNode ? JSON.parse(supportNode.textContent || "{}") : {};
+  const conversionOptionMatrix = optionNode ? JSON.parse(optionNode.textContent || "{}") : {};
   const panels = [...document.querySelectorAll(".opview")];
   const SIDEBAR_KEY = "convertparty_sidebar_width";
   const SIDEBAR_COLLAPSED_KEY = "convertparty_sidebar_collapsed";
@@ -92,6 +94,7 @@
 
   function fillOutputSelect(select, outputs, hasFiles) {
     if (!select) return;
+    const selectedValue = select.value;
     select.innerHTML = "";
     if (!outputs.length) {
       const option = document.createElement("option");
@@ -105,9 +108,62 @@
       const option = document.createElement("option");
       option.value = output;
       option.textContent = output;
+      if (output === selectedValue) {
+        option.selected = true;
+      }
       select.appendChild(option);
     }
     select.disabled = false;
+  }
+
+  function sharedInputExtension(files) {
+    if (!files.length) return "";
+    const exts = new Set(files.map((file) => extensionFor(file.name)));
+    return exts.size === 1 ? [...exts][0] : "";
+  }
+
+  function schemaForSelection(files, outputFormat) {
+    const inputExt = sharedInputExtension(files);
+    if (!inputExt || !outputFormat) return null;
+    return conversionOptionMatrix[inputExt]?.[outputFormat] || null;
+  }
+
+  function fieldMarkup(field) {
+    if (field.type === "select") {
+      const options = (field.choices || [])
+        .map((choice) => `<option value="${choice.value}">${choice.label}</option>`)
+        .join("");
+      return `
+        <label class="field conversion-field">
+          <span>${field.label}</span>
+          <select name="${field.name}">
+            ${options}
+          </select>
+        </label>
+      `;
+    }
+    return "";
+  }
+
+  function renderConversionOptions(form, files, outputFormat) {
+    const shell = form.querySelector("[data-conversion-shell]");
+    const toggle = form.querySelector("[data-conversion-toggle]");
+    const tray = form.querySelector("[data-conversion-tray]");
+    const grid = form.querySelector("[data-conversion-options]");
+    if (!shell || !toggle || !tray || !grid) return false;
+    const schema = schemaForSelection(files, outputFormat);
+    if (!schema || !schema.fields || !schema.fields.length) {
+      shell.classList.add("is-hidden");
+      toggle.setAttribute("aria-expanded", "false");
+      tray.hidden = true;
+      grid.innerHTML = "";
+      return false;
+    }
+    shell.classList.remove("is-hidden");
+    toggle.querySelector("span").textContent = schema.summary || "conversion options";
+    const description = schema.description ? `<p class="conversion-options-copy">${schema.description}</p>` : "";
+    grid.innerHTML = `${description}${schema.fields.map((field) => fieldMarkup(field)).join("")}`;
+    return true;
   }
 
   function updateDashboardForm() {
@@ -124,11 +180,14 @@
     fillFileList(fileList, files);
     const outputs = sharedOutputs(files);
     fillOutputSelect(outputSelect, outputs, files.length > 0);
+    const hasOptions = renderConversionOptions(form, files, outputSelect.value);
     submitButton.disabled = outputs.length === 0;
     if (!files.length) {
       hint.textContent = "supported outputs for the current selection will appear here automatically.";
     } else if (outputs.length) {
-      hint.textContent = `shared outputs: ${outputs.join(", ")}`;
+      hint.textContent = hasOptions
+        ? `shared outputs: ${outputs.join(", ")}`
+        : `shared outputs: ${outputs.join(", ")}. this route is using tool defaults.`;
     } else {
       hint.innerHTML = 'no output files available for this file type. <a href="#op_routes" data-panel-target="routes">available conversions</a>';
     }
@@ -330,6 +389,20 @@
   const dashboardInput = document.querySelector("[data-file-input]");
   if (dashboardInput) {
     dashboardInput.addEventListener("change", updateDashboardForm);
+    const dashboardForm = document.querySelector("[data-dashboard-form]");
+    const outputSelect = dashboardForm?.querySelector("[data-output-select]");
+    const optionsToggle = dashboardForm?.querySelector("[data-conversion-toggle]");
+    const optionsTray = dashboardForm?.querySelector("[data-conversion-tray]");
+    if (outputSelect) {
+      outputSelect.addEventListener("change", updateDashboardForm);
+    }
+    if (optionsToggle && optionsTray) {
+      optionsToggle.addEventListener("click", () => {
+        const next = optionsTray.hidden;
+        optionsTray.hidden = !next;
+        optionsToggle.setAttribute("aria-expanded", String(next));
+      });
+    }
     updateDashboardForm();
   }
 

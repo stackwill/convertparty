@@ -22,14 +22,23 @@ class Converter:
         self.registry = registry
         self.env = env
 
-    def convert(self, source_name: str, source_path: Path, output_ext: str, dest_path: Path) -> None:
+    def convert(
+        self,
+        source_name: str,
+        source_path: Path,
+        output_ext: str,
+        dest_path: Path,
+        *,
+        conversion_options: dict[str, str] | None = None,
+    ) -> None:
         route = self.registry.resolve(source_name, output_ext)
         if route is None:
             raise AdapterError(f"unsupported conversion: {source_name} -> {output_ext}")
         dest_path.parent.mkdir(parents=True, exist_ok=True)
+        options = conversion_options or {}
 
         if route.adapter_name == "ffmpeg":
-            run_subprocess(build_ffmpeg_command(source_path, dest_path), env=self.env)
+            run_subprocess(build_ffmpeg_command(source_path, dest_path, conversion_options=options), env=self.env)
             return
         if route.adapter_name == "imagemagick":
             run_subprocess(build_magick_command(source_path, dest_path), env=self.env)

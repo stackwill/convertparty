@@ -30,6 +30,7 @@ class Task:
 class Job:
     job_id: str
     output_format: str
+    conversion_options: dict[str, str] = field(default_factory=dict)
     tasks: list[Task] = field(default_factory=list)
 
     @property
@@ -66,7 +67,12 @@ class JobStore:
                 )
                 for task in item["tasks"]
             ]
-            job = Job(job_id=item["job_id"], output_format=item["output_format"], tasks=tasks)
+            job = Job(
+                job_id=item["job_id"],
+                output_format=item["output_format"],
+                conversion_options=item.get("conversion_options", {}),
+                tasks=tasks,
+            )
             self.jobs[job.job_id] = job
 
     def save(self) -> None:
@@ -79,10 +85,17 @@ class JobStore:
                 payload.append(data)
             self.path.write_text(json.dumps(payload, indent=2))
 
-    def create_job(self, source_names: list[str], output_format: str) -> Job:
+    def create_job(
+        self,
+        source_names: list[str],
+        output_format: str,
+        *,
+        conversion_options: dict[str, str] | None = None,
+    ) -> Job:
         job = Job(
             job_id=str(uuid.uuid4()),
             output_format=output_format,
+            conversion_options=dict(conversion_options or {}),
             tasks=[Task(task_id=str(uuid.uuid4()), source_name=name) for name in source_names],
         )
         self.jobs[job.job_id] = job
@@ -134,6 +147,7 @@ class QueueItem:
     source_path: Path
     source_name: str
     output_format: str
+    conversion_options: dict[str, str] = field(default_factory=dict)
 
 
 class JobQueue:
@@ -172,6 +186,7 @@ class JobQueue:
                     source_path=item.source_path,
                     output_ext=item.output_format,
                     dest_path=dest_path,
+                    conversion_options=item.conversion_options,
                 )
                 result = self.storage.create_result(
                     job_id=item.job_id,
