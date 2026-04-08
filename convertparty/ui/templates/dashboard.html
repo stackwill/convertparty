@@ -1,15 +1,106 @@
 {% extends "base.html" %}
 
+{% block panels %}
+  <section id="tray_queue" class="optray" data-tray="queue">
+    <div class="optray-card">
+      <h2>active jobs</h2>
+      {% if active_jobs %}
+      <ul class="summary-list wide">
+        {% for job in active_jobs %}
+        <li class="job-entry"><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>{{ job.tasks|length }} file{% if job.tasks|length != 1 %}s{% endif %} -> {{ job.output_format }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-note">nothing running right now.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="tray_results" class="optray" data-tray="results">
+    <div class="optray-card">
+      <h2>ready outputs</h2>
+      {% if ready_results %}
+      <ul class="summary-list wide">
+        {% for record in ready_results %}
+        <li data-result-id="{{ record.result_id }}">
+          <a href="/results/{{ record.result_id }}">{{ record.filename }}</a>
+          <span class="summary-actions">
+            <span>job {{ record.job_id[:8] }}</span>
+            <button type="button" class="icon-action" data-remove-result="{{ record.result_id }}" aria-label="remove {{ record.filename }}">remove</button>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif recent_jobs %}
+      <ul class="summary-list wide">
+        {% for job in recent_jobs %}
+        <li><a href="/jobs/{{ job.job_id }}">job {{ job.job_id[:8] }}</a><span>finished as {{ job.output_format }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-note">nothing has finished yet.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section id="tray_routes" class="optray" data-tray="routes">
+    <div class="optray-card">
+      <h2>supported routes</h2>
+      <p class="routes-intro">Full format matrix. Each row shows one input type and every output currently exposed by the bundled conversion stack.</p>
+      <ul class="route-list route-list-full" aria-label="supported conversion routes">
+        {% for ext, outputs in support_matrix.items() %}
+        <li class="route-row">
+          <div class="route-head">
+            <div>
+              <strong>{{ ext }}</strong>
+              <span>{{ outputs|length }} output{% if outputs|length != 1 %}s{% endif %}</span>
+            </div>
+          </div>
+          <div class="route-copy">
+            <span class="route-label">exports</span>
+            <p class="route-values route-values-out">
+              {% for output in outputs %}
+              <span class="route-ext">{{ output }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section id="tray_log" class="optray" data-tray="log">
+    <div class="optray-card optray-log-card">
+      <form class="server-log-form" data-log-form>
+        <label class="field server-log-field">
+          <span class="server-log-icon" aria-hidden="true">📟</span>
+          <input type="text" name="message" maxlength="280" placeholder="send msg to srv log" required>
+        </label>
+        <button type="submit">send msg to srv log</button>
+      </form>
+    </div>
+  </section>
+{% endblock %}
+
 {% block body %}
 <div id="mainpane">
+  {% set page_titles = {
+    "upload": "dashboard",
+    "queue": "active jobs",
+    "results": "ready outputs",
+    "routes": "supported routes",
+    "log": "server log",
+  } %}
   <h1 id="path">
     <a href="/" id="entree">🧰</a>
     <a href="/">convertparty</a>
     <span class="path-sep" aria-hidden="true">&gt;</span>
-    <a href="/">dashboard</a>
+    <a href="/{% if page_view != 'upload' %}?view={{ page_view }}{% endif %}">{{ page_titles.get(page_view, "dashboard") }}</a>
   </h1>
 
-  <section id="op_upload" class="opview opbox act">
+  {% if page_view == "upload" %}
+  <section id="op_upload" class="opbox main-card">
     <h2>convert file(s)</h2>
     <form method="post" action="/jobs" enctype="multipart/form-data" class="upload-form" data-dashboard-form>
       <label class="dropzone">
@@ -82,8 +173,8 @@
       </div>
     </form>
   </section>
-
-  <section id="op_queue" class="opview opbox">
+  {% elif page_view == "queue" %}
+  <section class="opbox main-card">
     <h2>active jobs</h2>
     {% if active_jobs %}
     <ul class="summary-list wide">
@@ -95,8 +186,8 @@
     <p class="empty-note">nothing running right now.</p>
     {% endif %}
   </section>
-
-  <section id="op_results" class="opview opbox">
+  {% elif page_view == "results" %}
+  <section class="opbox main-card">
     <h2>ready outputs</h2>
     {% if ready_results %}
     <ul class="summary-list wide">
@@ -120,8 +211,8 @@
     <p class="empty-note">nothing has finished yet.</p>
     {% endif %}
   </section>
-
-  <section id="op_routes" class="opview opbox">
+  {% elif page_view == "routes" %}
+  <section class="opbox main-card">
     <h2>supported routes</h2>
     <p class="routes-intro">Full format matrix. Each row shows one input type and every output currently exposed by the bundled conversion stack.</p>
     <ul class="route-list route-list-full" aria-label="supported conversion routes">
@@ -145,12 +236,38 @@
       {% endfor %}
     </ul>
   </section>
-
-  <section id="op_about" class="opview opbox">
-    <h2>convertparty</h2>
-    <p class="about-copy">Bulk conversion appliance using the copyparty browser shell as the UI reference.</p>
-    <p class="about-copy">Convert one file or many, monitor running jobs here, and download results when they finish.</p>
+  {% elif page_view == "log" %}
+  <section class="opbox main-card">
+    <h2>server log</h2>
+    <form class="server-log-form" data-log-form>
+      <label class="field server-log-field">
+        <span class="server-log-icon" aria-hidden="true">📟</span>
+        <input type="text" name="message" maxlength="280" placeholder="send msg to srv log" required>
+      </label>
+      <button type="submit">send msg to srv log</button>
+    </form>
   </section>
+  {% endif %}
+
+  <div class="page-jumpbar">
+    {% if page_view == "upload" %}
+    <strong>control-panel</strong>
+    <span class="card-jump-sep">|</span>
+    <a href="/?view=queue">active-jobs</a>
+    <span>/</span>
+    <a href="/?view=results">ready-outputs</a>
+    <span>/</span>
+    <a href="/?view=routes">supported-routes</a>
+    <span>/</span>
+    <a href="/?view=log">srv-log</a>
+    {% else %}
+    <a href="/">prev</a>
+    <span>/</span>
+    <a href="/">up</a>
+    <span>/</span>
+    <a href="{% if page_view == 'queue' %}/?view=results{% elif page_view == 'results' %}/?view=routes{% elif page_view == 'routes' %}/?view=log{% else %}/{% endif %}">next</a>
+    {% endif %}
+  </div>
 </div>
 
 <script id="support-matrix" type="application/json">{{ support_matrix_json|safe }}</script>

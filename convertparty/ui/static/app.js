@@ -7,7 +7,7 @@
   const body = document.body;
   const supportMatrix = supportNode ? JSON.parse(supportNode.textContent || "{}") : {};
   const conversionOptionMatrix = optionNode ? JSON.parse(optionNode.textContent || "{}") : {};
-  const panels = [...document.querySelectorAll(".opview")];
+  const trays = [...document.querySelectorAll(".optray")];
   const SIDEBAR_KEY = "convertparty_sidebar_width";
   const SIDEBAR_COLLAPSED_KEY = "convertparty_sidebar_collapsed";
   const pendingResultDeletes = new Set();
@@ -31,19 +31,26 @@
     }
   }
 
-  function setActivePanel(target, updateHash = true) {
-    if (!target) return;
-    for (const panel of panels) {
-      panel.classList.toggle("act", panel.id === `op_${target}`);
+  function setActiveTray(target, updateHash = true) {
+    for (const tray of trays) {
+      tray.classList.toggle("act", !!target && tray.dataset.tray === target);
     }
-    for (const trigger of document.querySelectorAll("[data-panel-target]")) {
-      trigger.classList.toggle("act", trigger.dataset.panelTarget === target);
+    for (const trigger of document.querySelectorAll("[data-tray-target]")) {
+      trigger.classList.toggle("act", trigger.dataset.trayTarget === target);
     }
-    if (updateHash) {
-      if (window.location.hash !== `#op_${target}`) {
-        window.history.replaceState(null, "", `#op_${target}`);
-      }
+    for (const homeTrigger of document.querySelectorAll("[data-home-target]")) {
+      homeTrigger.classList.toggle("act", !target);
     }
+    if (!updateHash) return;
+    const base = `${window.location.pathname}${window.location.search}`;
+    const next = target ? `${base}#tray_${target}` : base;
+    window.history.replaceState(null, "", next);
+  }
+
+  function toggleTray(target) {
+    const active = document.querySelector(".optray.act");
+    const current = active ? active.dataset.tray : "";
+    setActiveTray(current === target ? "" : target);
   }
 
   function showToast(message) {
@@ -189,8 +196,23 @@
         ? `shared outputs: ${outputs.join(", ")}`
         : `shared outputs: ${outputs.join(", ")}. this route is using tool defaults.`;
     } else {
-      hint.innerHTML = 'no output files available for this file type. <a href="#op_routes" data-panel-target="routes">available conversions</a>';
+      hint.innerHTML = 'no output files available for this file type. <a href="#tray_routes" data-tray-target="routes">available conversions</a>';
     }
+  }
+
+  async function submitServerLog(form) {
+    const formData = new FormData(form);
+    const response = await fetch("/server-log", {
+      method: "POST",
+      body: formData,
+      headers: { Accept: "application/json" },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) {
+      throw new Error(payload.error || "log failed");
+    }
+    form.reset();
+    showToast("message sent to server log");
   }
 
   function markResultPending(resultId, pending) {
@@ -283,7 +305,7 @@
     }
     if (primary) {
       primary.textContent = task.output_filename || task.source_name;
-      primary.href = task.result_id ? `/results/${task.result_id}` : "#op_queue";
+      primary.href = task.result_id ? `/results/${task.result_id}` : (container.dataset.jobUrl || window.location.pathname);
     }
     if (lead) {
       lead.textContent = task.source_ext || "-";
@@ -342,21 +364,36 @@
   applySidebarState();
 
   document.addEventListener("click", (event) => {
-    const trigger = event.target.closest("[data-panel-target]");
-    if (!trigger) return;
-    event.preventDefault();
-    setActivePanel(trigger.dataset.panelTarget);
+    const trayTrigger = event.target.closest("[data-tray-target]");
+    if (trayTrigger) {
+      event.preventDefault();
+      toggleTray(trayTrigger.dataset.trayTarget);
+      return;
+    }
+    const homeTrigger = event.target.closest("[data-home-target]");
+    if (homeTrigger && window.location.pathname === "/") {
+      event.preventDefault();
+      setActiveTray("");
+      return;
+    }
+    const activeTray = document.querySelector(".optray.act");
+    if (!activeTray) return;
+    if (event.target.closest("#ops") || event.target.closest("#opstack")) return;
+    setActiveTray("");
   });
 
-  const hashMatch = window.location.hash.match(/^#op_(.+)$/);
-  const hashTarget = hashMatch ? hashMatch[1] : "";
-  if (hashTarget && document.getElementById(`op_${hashTarget}`)) {
-    setActivePanel(hashTarget, false);
-  } else {
-    const activePanel = document.querySelector(".opview.act");
-    if (activePanel) {
-      setActivePanel(activePanel.id.replace(/^op_/, ""), false);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      setActiveTray("");
     }
+  });
+
+  const hashMatch = window.location.hash.match(/^#tray_(.+)$/);
+  const hashTarget = hashMatch ? hashMatch[1] : "";
+  if (hashTarget && document.querySelector(`.optray[data-tray="${hashTarget}"]`)) {
+    setActiveTray(hashTarget, false);
+  } else {
+    setActiveTray("", false);
   }
 
   for (const trigger of document.querySelectorAll("[data-sidebar-action]")) {
@@ -415,6 +452,17 @@
         await removeReadyResult(resultId);
       } catch (_err) {
         showToast("could not remove ready output");
+      }
+    });
+  }
+
+  for (const form of document.querySelectorAll("[data-log-form]")) {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await submitServerLog(form);
+      } catch (_err) {
+        showToast("could not send message to server log");
       }
     });
   }

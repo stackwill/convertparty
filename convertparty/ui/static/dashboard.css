@@ -16,6 +16,9 @@
 }
 
 #ops {
+  display: flex;
+  align-items: center;
+  gap: 0.05em;
   margin: 1.7em 1.5em 0 1.5em;
   padding: 0.3em 0.6em;
   white-space: nowrap;
@@ -27,11 +30,15 @@
 }
 
 #ops a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--a);
   text-shadow: 1px 1px 1px var(--op-a-sh);
-  font-size: 1.5em;
-  padding: 0.25em 0.4em;
+  font-size: 1.38em;
+  padding: 0.15em 0.34em;
   margin: 0;
+  border-radius: 0;
 }
 
 #ops a.act {
@@ -40,6 +47,53 @@
   border-radius: 0 0 0.2em 0.2em;
   border-bottom: 0.3em solid var(--a-b);
   box-shadow: var(--op-aa-sh);
+}
+
+#opstack {
+  margin: 0.08em 1.5em 0 1.5em;
+  position: relative;
+  z-index: 4;
+}
+
+.optray {
+  display: none;
+  width: min(118em, calc(100vw - 3em));
+}
+
+.optray.act {
+  display: block;
+  animation: tray-drop 140ms ease-out;
+}
+
+.optray-card {
+  padding: 0.9em 1em 1em;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), rgba(0, 0, 0, 0.08));
+  border: 1px solid var(--bg-u3);
+  box-shadow: 0 0.3em 0.5em rgba(0, 0, 0, 0.22);
+  border-top: none;
+}
+
+.optray-card h2 {
+  margin: 0 0 0.55em;
+  padding-bottom: 0.28em;
+  font-family: var(--font-main), sans-serif;
+  font-weight: 700;
+  border-bottom: 1px solid var(--bg-u5);
+}
+
+.optray-log-card {
+  padding-top: 0.85em;
+}
+
+@keyframes tray-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.45em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 #path,
@@ -86,7 +140,7 @@
 }
 
 #wrap {
-  margin: 0.08em 1.5em 0 1.5em;
+  margin: 0.55em 1.5em 0 1.5em;
   min-height: calc(100vh - 7.9em);
   padding-bottom: 1.2em;
   display: block;
@@ -94,14 +148,6 @@
 
 #mainpane {
   width: min(118em, calc(100vw - 3em));
-}
-
-.opview {
-  display: none;
-}
-
-.opview.act {
-  display: block;
 }
 
 .opbox {
@@ -116,6 +162,11 @@
   margin: 0.12em 0 0 0;
 }
 
+.main-card {
+  position: relative;
+  z-index: 1;
+}
+
 .opbox h2,
 .opbox h3 {
   margin: 0 0 0.45em;
@@ -124,18 +175,6 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   border-bottom: 1px solid var(--bg-u5);
-}
-
-#op_routes.opbox {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0.35em 0 0;
-}
-
-#op_routes.opbox h2 {
-  margin-bottom: 0.5em;
-  padding-bottom: 0.25em;
 }
 
 .routes-intro {
@@ -147,7 +186,7 @@
 .upload-form {
   display: grid;
   gap: 0.7em;
-  min-height: calc(100vh - 15.4em);
+  min-height: calc(100vh - 20.2em);
   align-content: start;
 }
 
@@ -232,6 +271,62 @@
 
 .conversion-field {
   min-width: 0;
+}
+
+.server-log-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.9em;
+  align-items: end;
+}
+
+.server-log-field {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65em;
+}
+
+.server-log-field input {
+  width: 100%;
+}
+
+.server-log-icon {
+  font-size: 1.45em;
+  line-height: 1;
+}
+
+.page-jumpbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28em;
+  align-items: baseline;
+  margin-top: 0.95em;
+  color: var(--fg-weak);
+  font-size: 1.05em;
+}
+
+.page-jumpbar strong,
+.page-jumpbar a {
+  color: var(--a);
+  font-size: 1.62em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.page-jumpbar strong {
+  color: var(--a);
+}
+
+.page-jumpbar a:hover {
+  background: transparent;
+  color: var(--a-hil);
+}
+
+.card-jump-sep {
+  margin: 0 0.18em;
+  color: var(--bg-u6);
+  font-size: 2.1em;
+  line-height: 0.8;
 }
 
 .summary-list li span,
@@ -580,32 +675,27 @@
   color: #ff9db1;
 }
 
-#wfp {
-  margin-top: 0.5em;
-  display: flex;
-  gap: 0.35em;
-  flex-wrap: wrap;
-}
-
-#wfp a {
-  color: var(--btn-fg);
-  background: var(--btn-bg);
-  box-shadow: var(--btn-bs);
-  border-bottom: var(--btn-bb);
-  border-radius: 0.2em;
-  padding: 0.2em 0.45em;
-  font-size: 1.05em;
-  font-weight: 600;
-}
-
 @media (max-width: 980px) {
   #path {
     max-width: 100%;
   }
 
+  #ops,
+  #opstack,
+  #wrap {
+    margin-left: 0.75em;
+    margin-right: 0.75em;
+  }
+
   .route-columns,
   .home-grid,
-  .controls-row {
+  .controls-row,
+  .conversion-options-grid,
+  .server-log-form {
     grid-template-columns: 1fr;
+  }
+
+  .server-log-field {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

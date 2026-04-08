@@ -9,6 +9,21 @@ def test_dashboard_page_renders(client):
     assert b"convertparty" in response.data
     assert b"supported routes" in response.data
     assert b"conversion-option-matrix" in response.data
+    assert b"send msg to srv log" in response.data
+    assert b"Bulk conversion appliance" not in response.data
+
+
+def test_dashboard_breadcrumb_tracks_selected_page_view(client):
+    response = client.get("/?view=queue")
+    assert response.status_code == 200
+    assert b"active jobs" in response.data
+
+
+def test_job_breadcrumb_tracks_selected_page_view(client, app):
+    job = app.jobs.create_job(["demo.wav"], "mp3")
+    response = client.get(f"/jobs/{job.job_id}?view=results")
+    assert response.status_code == 200
+    assert b"downloads" in response.data
 
 
 def test_missing_job_returns_404(client):
@@ -74,6 +89,26 @@ def test_upload_rejects_unsupported_output_for_selected_files(client):
     )
     assert response.status_code == 400
     assert b"not available for the selected files" in response.data
+
+
+def test_server_log_endpoint_accepts_message(client):
+    response = client.post(
+        "/server-log",
+        data={"message": "hello from test"},
+        content_type="application/x-www-form-urlencoded",
+    )
+    assert response.status_code == 200
+    assert b'"ok": true' in response.data
+
+
+def test_server_log_endpoint_rejects_empty_message(client):
+    response = client.post(
+        "/server-log",
+        data={"message": "   "},
+        content_type="application/x-www-form-urlencoded",
+    )
+    assert response.status_code == 400
+    assert b"message required" in response.data
 
 
 def test_result_download_marks_record_downloaded(client, storage):

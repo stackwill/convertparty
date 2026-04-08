@@ -14,22 +14,22 @@
 
   <div id="ops">
     {% block ops_buttons %}
-    <a href="#op_upload" data-panel-target="upload" aria-label="convert files" class="act">📂</a>
-    <a href="#op_queue" data-panel-target="queue" aria-label="active jobs">🕒</a>
-    <a href="#op_results" data-panel-target="results" aria-label="ready outputs">🧾</a>
-    <a href="#op_routes" data-panel-target="routes" aria-label="routes">🔑</a>
-    <a href="#op_about" data-panel-target="about" aria-label="about">ℹ️</a>
+    <a href="/" data-home-target aria-label="convert files" class="act">🗂️</a>
+    <a href="#tray_queue" data-tray-target="queue" aria-label="active jobs">🚦</a>
+    <a href="#tray_results" data-tray-target="results" aria-label="ready outputs">🎁</a>
+    <a href="#tray_routes" data-tray-target="routes" aria-label="routes">🧭</a>
+    <a href="#tray_log" data-tray-target="log" aria-label="server log">📟</a>
     {% endblock %}
+  </div>
+
+  <div id="opstack">
+    {% block panels %}{% endblock %}
   </div>
 
   <div id="wrap">
     {% block pathbar %}{% endblock %}
     {% block sidebar %}{% endblock %}
     {% block body %}{% endblock %}
-  </div>
-
-  <div id="opstack">
-    {% block panels %}{% endblock %}
   </div>
 
   <div id="toast" class="hide top">

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import socket
+import sys
 import time
 from io import BytesIO
 from pathlib import Path
@@ -148,7 +149,7 @@ def _dashboard_rows(storage, jobs, registry) -> list[dict[str, str]]:
                 {
                     "kind": "route",
                     "lead": "-cfg-",
-                    "href": "#op_routes",
+                    "href": "#tray_routes",
                     "name": f"{group['domain']} conversions",
                     "meta": f"in: {', '.join(group['inputs'])} | out: {', '.join(group['outputs'])}",
                     "size": str(len(group["outputs"])),
@@ -174,12 +175,19 @@ def build_web_app(storage, jobs, converter, queue=None):
             Rule("/jobs/<job_id>", endpoint="job"),
             Rule("/jobs/<job_id>/status", endpoint="job_status"),
             Rule("/jobs/<job_id>/bundle", endpoint="job_bundle"),
+            Rule("/server-log", endpoint="server_log", methods=["POST"]),
             Rule("/results/<result_id>", endpoint="result_download"),
             Rule("/results/<result_id>/delete", endpoint="result_delete", methods=["POST", "DELETE"]),
         ]
     )
 
-    def render_dashboard(*, error: str = "", info: str = "", status: int = 200) -> Response:
+    def _dashboard_view(value: str) -> str:
+        return value if value in {"upload", "queue", "results", "routes", "log"} else "upload"
+
+    def _job_view(value: str) -> str:
+        return value if value in {"job", "results", "log"} else "job"
+
+    def render_dashboard(*, error: str = "", info: str = "", status: int = 200, page_view: str = "upload") -> Response:
         template = env.get_template("dashboard.html")
         ordered_jobs = list(jobs.jobs.values())[::-1]
         ready_results = [record for record in reversed(list(storage.results.values())) if not record.downloaded]
@@ -197,6 +205,7 @@ def build_web_app(storage, jobs, converter, queue=None):
                 support_matrix_json=json.dumps(support_matrix),
                 conversion_option_matrix_json=json.dumps(option_matrix),
                 support_overview=registry.support_overview(),
+                page_view=_dashboard_view(page_view),
                 srv_info=_disk_banner(storage.root),
                 asset_version=asset_version,
             ),
@@ -213,6 +222,7 @@ def build_web_app(storage, jobs, converter, queue=None):
             return render_dashboard(
                 error=request.args.get("error", "").strip(),
                 info=request.args.get("info", "").strip(),
+                page_view=request.args.get("view", "").strip(),
             )
 
         if endpoint == "favicon":
@@ -263,6 +273,7 @@ def build_web_app(storage, jobs, converter, queue=None):
                 template.render(
                     job=job,
                     payload=_job_payload(storage, job),
+                    page_view=_job_view(request.args.get("view", "").strip()),
                     srv_info=_disk_banner(storage.root),
                     asset_version=asset_version,
                 ),
@@ -307,6 +318,21 @@ def build_web_app(storage, jobs, converter, queue=None):
                 payload,
                 mimetype="application/octet-stream",
                 headers={"Content-Disposition": f'attachment; filename="{record.filename}"'},
+            )
+
+        if endpoint == "server_log":
+            message = request.form.get("message", "").strip()
+            if not message:
+                return Response(
+                    json.dumps({"ok": False, "error": "message required"}),
+                    mimetype="application/json",
+                    status=400,
+                )
+            remote_addr = request.remote_addr or "-"
+            print(f"server-log [{remote_addr}] {message}", file=sys.stdout, flush=True)
+            return Response(
+                json.dumps({"ok": True, "message": message}),
+                mimetype="application/json",
             )
 
         if endpoint == "result_delete":
