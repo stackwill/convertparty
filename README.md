@@ -16,7 +16,7 @@ The release bundle stages conversion-only copies of the native toolchains it nee
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -U pip
-python -m pip install -e . pytest
+python -m pip install -e .[dev]
 python -m pytest
 ```
 

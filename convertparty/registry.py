@@ -10,8 +10,10 @@ from convertparty.adapters.raw import detect_raw_tool
 
 
 AUDIO_INPUTS = (
+    "aa",
     "aac",
     "ac3",
+    "ac4",
     "adts",
     "aiff",
     "alac",
@@ -19,11 +21,14 @@ AUDIO_INPUTS = (
     "ape",
     "asf",
     "au",
+    "aax",
     "caf",
     "dsf",
+    "dss",
     "dts",
     "eac3",
     "flac",
+    "gsm",
     "m4a",
     "mka",
     "mp2",
@@ -38,9 +43,11 @@ AUDIO_OUTPUTS = ("mp3", "flac", "opus", "m4a", "wav", "adts", "oga")
 VIDEO_INPUTS = (
     "3g2",
     "3gp",
+    "apng",
     "asf",
     "avi",
     "flv",
+    "gif",
     "m2ts",
     "m4v",
     "mkv",
@@ -53,12 +60,14 @@ VIDEO_INPUTS = (
     "webm",
     "wmv",
 )
-VIDEO_OUTPUTS = ("mp4", "webm", "mov", "mp3", "flac", "opus", "m4a", "wav")
+VIDEO_OUTPUTS = ("mp4", "webm", "mov", "gif", "avi", "mkv", "asf", "flv", "mp3", "flac", "opus", "m4a", "wav")
 IMAGE_INPUTS = (
     "avif",
     "bmp",
     "cur",
     "dds",
+    "farbfeld",
+    "fits",
     "gif",
     "hdr",
     "heic",
@@ -69,6 +78,8 @@ IMAGE_INPUTS = (
     "jpeg",
     "jpg",
     "jxl",
+    "palm",
+    "pcx",
     "pbm",
     "pgm",
     "png",
@@ -76,16 +87,19 @@ IMAGE_INPUTS = (
     "ppm",
     "psd",
     "qoi",
+    "ras",
     "svg",
     "tga",
     "tif",
     "tiff",
+    "wbmp",
     "webp",
     "xbm",
     "xpm",
 )
-IMAGE_OUTPUTS = ("png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico", "heic", "heif", "jxl", "jp2")
+IMAGE_OUTPUTS = ("png", "jpg", "webp", "avif", "gif", "tiff", "bmp", "ico", "heic", "heif", "jxl", "jp2", "pdf", "ps", "eps", "svgz")
 DOCUMENT_INPUTS = (
+    "csv",
     "commonmark",
     "commonmark_x",
     "creole",
@@ -109,16 +123,46 @@ DOCUMENT_INPUTS = (
     "muse",
     "odt",
     "org",
+    "opml",
     "rst",
     "rtf",
+    "tsv",
     "text",
     "tex",
     "textile",
+    "tikiwiki",
     "txt",
+    "twiki",
     "typst",
     "vimwiki",
 )
-DOCUMENT_OUTPUTS = ("pdf", "html", "epub", "docx", "odt", "rtf", "txt", "md", "asciidoc", "docbook", "fb2", "jira", "man", "mediawiki", "pptx", "typst")
+DOCUMENT_OUTPUTS = (
+    "pdf",
+    "html",
+    "html5",
+    "epub",
+    "epub3",
+    "docx",
+    "odt",
+    "rtf",
+    "txt",
+    "plain",
+    "md",
+    "gfm",
+    "commonmark",
+    "asciidoc",
+    "docbook",
+    "fb2",
+    "jira",
+    "man",
+    "mediawiki",
+    "org",
+    "ipynb",
+    "pptx",
+    "typst",
+    "xwiki",
+    "zimwiki",
+)
 OFFICE_TEXT_INPUTS = ("doc", "docm", "docx", "odt", "rtf")
 OFFICE_TEXT_OUTPUTS = ("pdf", "html", "txt", "docx", "odt", "rtf")
 OFFICE_SHEET_INPUTS = ("csv", "ods", "xls", "xlsx")

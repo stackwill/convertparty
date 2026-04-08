@@ -9,6 +9,11 @@ dependencies = [
   "Werkzeug>=3.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+
 [project.scripts]
 convertparty = "convertparty.main:main"
 

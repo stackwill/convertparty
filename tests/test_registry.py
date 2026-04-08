@@ -47,3 +47,24 @@ def test_registry_exposes_calibre_and_poppler_routes_when_available():
 def test_registry_limits_pandoc_pdf_without_tectonic():
     registry = RouteRegistry.default(available_tools={"pandoc"})
     assert registry.resolve("notes.md", "pdf") is None
+
+
+def test_registry_exposes_expanded_ffmpeg_routes():
+    registry = RouteRegistry.default(available_tools={"ffmpeg"})
+    assert registry.resolve("voice.aax", "mp3") is not None
+    assert registry.resolve("clip.gif", "mkv") is not None
+    assert registry.resolve("clip.mp4", "gif") is not None
+
+
+def test_registry_exposes_expanded_imagemagick_routes():
+    registry = RouteRegistry.default(available_tools={"magick"})
+    assert registry.resolve("scan.pcx", "png") is not None
+    assert registry.resolve("poster.png", "pdf") is not None
+    assert registry.resolve("art.fits", "svgz") is not None
+
+
+def test_registry_exposes_expanded_pandoc_routes():
+    registry = RouteRegistry.default(available_tools={"pandoc"})
+    assert registry.resolve("table.csv", "gfm") is not None
+    assert registry.resolve("notes.opml", "html5") is not None
+    assert registry.resolve("notes.tsv", "zimwiki") is not None

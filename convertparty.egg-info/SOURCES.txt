@@ -17,13 +17,17 @@ convertparty.egg-info/requires.txt
 convertparty.egg-info/top_level.txt
 convertparty/adapters/__init__.py
 convertparty/adapters/archive.py
+convertparty/adapters/calibre.py
 convertparty/adapters/common.py
 convertparty/adapters/ffmpeg.py
 convertparty/adapters/imagemagick.py
 convertparty/adapters/libreoffice.py
 convertparty/adapters/pandoc.py
+convertparty/adapters/poppler.py
+convertparty/adapters/raw.py
 convertparty/vendor/__init__.py
 convertparty/vendor/qrcodegen.py
+tests/test_archive_adapter.py
 tests/test_document_adapters.py
 tests/test_ffmpeg_adapter.py
 tests/test_jobs.py
