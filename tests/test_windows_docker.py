@@ -11,6 +11,7 @@ from convertparty.runtime_contract import (
     CONTAINER_STATE_DIR,
     DEFAULT_CONTAINER_PORT,
     DEFAULT_IMAGE,
+    DEFAULT_IMAGE_REPOSITORY,
     DEFAULT_IMAGE_TAG,
 )
 from convertparty.windows_docker import (
@@ -48,6 +49,12 @@ def test_dockerfile_copies_wrapper_support_libs_for_staged_yq_tools():
 
     assert 'sys.path.insert(0, str(ROOT / "pylib"))' in stage_script
     assert "COPY build/pylib ./build/pylib" in dockerfile
+
+
+def test_dockerfile_copies_generated_build_meta():
+    dockerfile = Path("Dockerfile").read_text()
+
+    assert "COPY build/generated/convertparty/_build_meta.py ./convertparty/_build_meta.py" in dockerfile
 
 
 def test_windows_paths_uses_expected_appdata_locations(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
@@ -96,7 +103,7 @@ def test_resolve_image_ref_prefers_environment_override(monkeypatch: pytest.Monk
 
 
 def test_default_image_ref_uses_version_tag():
-    assert DEFAULT_IMAGE == f"ghcr.io/convertparty/convertparty:{DEFAULT_IMAGE_TAG}"
+    assert DEFAULT_IMAGE == f"{DEFAULT_IMAGE_REPOSITORY}:{DEFAULT_IMAGE_TAG}"
     assert DEFAULT_IMAGE_TAG == f"v{__version__}"
 
 
@@ -280,6 +287,7 @@ def test_container_workflow_requests_packages_write_permission():
     assert "packages: write" in workflow
     assert "ghcr.io" in workflow
     assert "GITHUB_TOKEN" in workflow
+    assert "CONVERTPARTY_IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}" in workflow
 
 
 def test_container_workflow_builds_and_smoke_tests_image():
@@ -289,6 +297,7 @@ def test_container_workflow_builds_and_smoke_tests_image():
     assert "docker run --rm convertparty:${{ github.sha }} yq -n" in workflow
     assert "http://127.0.0.1:13923/" in workflow
     assert "docker push" in workflow
+    assert "GHCR_IMAGE: ${{ env.CONVERTPARTY_IMAGE_REPOSITORY }}" in workflow
 
 
 def test_release_workflow_builds_linux_sfx_artifact():
@@ -297,3 +306,4 @@ def test_release_workflow_builds_linux_sfx_artifact():
     assert "python scripts/build_sfx.py" in workflow
     assert "dist/convertparty-sfx.py" in workflow
     assert "upload-artifact" in workflow
+    assert "CONVERTPARTY_IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}" in workflow

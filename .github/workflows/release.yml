@@ -12,6 +12,8 @@ permissions:
 jobs:
   linux-sfx:
     runs-on: ubuntu-latest
+    env:
+      CONVERTPARTY_IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
 

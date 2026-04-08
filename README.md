@@ -60,7 +60,7 @@ docker run --rm -p 3923:3923 convertparty:local
 
 The Windows launcher uses this container model: Docker Desktop hosts the Linux appliance runtime, while Windows stores config and state on the host and mounts them into the container.
 
-By default the Windows launcher resolves a pinned image reference matching the app version, currently `ghcr.io/convertparty/convertparty:v0.1.0`. Override it with `CONVERTPARTY_IMAGE` if you need a preview tag or digest-pinned ref published by CI.
+By default the Windows launcher resolves a pinned image reference matching the app version at the repository-specific GHCR path baked into the build, for example `ghcr.io/<owner>/<repo>:v0.1.0`. CI stamps that repository path into both the SFX and the Docker image with `CONVERTPARTY_IMAGE_REPOSITORY`. Override the full ref with `CONVERTPARTY_IMAGE` if you need a preview tag or digest-pinned artifact.
 
 This is not a self-contained Windows converter build. It is a Windows launcher for the published Linux container artifact.
 

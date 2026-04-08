@@ -6,6 +6,7 @@ ENV PATH="/opt/convertparty/build/tools/linux-x86_64/bin:${PATH}"
 
 COPY README.md pyproject.toml ./
 COPY convertparty ./convertparty
+COPY build/generated/convertparty/_build_meta.py ./convertparty/_build_meta.py
 COPY build/pylib ./build/pylib
 COPY build/tools/linux-x86_64 ./build/tools/linux-x86_64
 

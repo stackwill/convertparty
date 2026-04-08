@@ -80,6 +80,7 @@ The default Windows runtime path should be:
 
 - pull a prebuilt image from `ghcr.io`
 - default to a pinned version tag that matches the launcher build, for example `ghcr.io/<owner>/<repo>:v0.1.0`
+- derive `<owner>/<repo>` from build metadata so the launcher default matches the repository that published the image
 - allow explicit override via `CONVERTPARTY_IMAGE` for preview tags or digest-pinned refs
 
 This is preferred over local image build because:
@@ -248,6 +249,8 @@ Suggested tags:
 - commit-derived preview tags such as `sha-<commit>`
 - optionally `main` for the current branch tip
 - optionally `latest` for tagged releases only
+
+The workflow and launcher should share one repository value. CI should set `CONVERTPARTY_IMAGE_REPOSITORY=ghcr.io/${{ github.repository }}` before building artifacts, and publish to that same path.
 
 ### GitHub Requirements
 
