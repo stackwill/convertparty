@@ -113,33 +113,23 @@
 
   <section id="op_routes" class="opview opbox">
     <h2>supported routes</h2>
-    <p class="routes-intro">Grouped by conversion stack so you can see the actual input and output coverage at a glance.</p>
-    <ul class="route-list" aria-label="supported conversion routes">
-      {% for group in support_overview %}
+    <p class="routes-intro">Full format matrix. Each row shows one input type and every output currently exposed by the bundled conversion stack.</p>
+    <ul class="route-list route-list-full" aria-label="supported conversion routes">
+      {% for ext, outputs in support_matrix.items() %}
       <li class="route-row">
         <div class="route-head">
           <div>
-            <strong>{{ group.domain }}</strong>
-            <span>{{ group.inputs|length }} in / {{ group.outputs|length }} out</span>
+            <strong>{{ ext }}</strong>
+            <span>{{ outputs|length }} output{% if outputs|length != 1 %}s{% endif %}</span>
           </div>
         </div>
-        <div class="route-columns">
-          <div class="route-copy">
-            <span class="route-label">accepts</span>
-            <p class="route-values">
-              {% for ext in group.inputs %}
-              <span class="route-ext">{{ ext }}</span>{% if not loop.last %}, {% endif %}
-              {% endfor %}
-            </p>
-          </div>
-          <div class="route-copy">
-            <span class="route-label">exports</span>
-            <p class="route-values route-values-out">
-              {% for ext in group.outputs %}
-              <span class="route-ext">{{ ext }}</span>{% if not loop.last %}, {% endif %}
-              {% endfor %}
-            </p>
-          </div>
+        <div class="route-copy">
+          <span class="route-label">exports</span>
+          <p class="route-values route-values-out">
+            {% for output in outputs %}
+            <span class="route-ext">{{ output }}</span>{% if not loop.last %}, {% endif %}
+            {% endfor %}
+          </p>
         </div>
       </li>
       {% endfor %}

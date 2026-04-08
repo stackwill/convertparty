@@ -48,6 +48,20 @@ copy_tree_trimmed() {
   done
 }
 
+materialize_absolute_links() {
+  local root="$1"
+  local link_path
+  local target_path
+
+  while IFS= read -r -d '' link_path; do
+    target_path="$(readlink "$link_path" || true)"
+    [[ "$target_path" = /* ]] || continue
+    [[ -e "$target_path" ]] || continue
+    rm -f "$link_path"
+    cp -Lf "$target_path" "$link_path"
+  done < <(find "$root" -type l -print0)
+}
+
 write_shell_wrapper() {
   local target="$1"
   cat >"$target" <<'EOF'
@@ -124,6 +138,11 @@ stage_libreoffice() {
   local target="$OPT/libreoffice"
   [[ -d "$source" ]] || return 0
   copy_tree_trimmed "$source" "$target" help sdk readmes
+  if [[ -d /etc/libreoffice ]]; then
+    rm -rf "$ETC/libreoffice"
+    cp -a /etc/libreoffice "$ETC/"
+  fi
+  materialize_absolute_links "$target"
   write_shell_wrapper "$BIN/soffice"
   ln -sf soffice "$BIN/libreoffice"
 }

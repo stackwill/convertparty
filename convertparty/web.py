@@ -181,6 +181,7 @@ def build_web_app(storage, jobs, converter, queue=None):
         template = env.get_template("dashboard.html")
         ordered_jobs = list(jobs.jobs.values())[::-1]
         ready_results = [record for record in reversed(list(storage.results.values())) if not record.downloaded]
+        support_matrix = registry.support_matrix()
         return Response(
             template.render(
                 jobs=ordered_jobs,
@@ -190,7 +191,8 @@ def build_web_app(storage, jobs, converter, queue=None):
                 browser_rows=_dashboard_rows(storage, jobs, registry),
                 flash_error=error,
                 flash_info=info,
-                support_matrix_json=json.dumps(registry.support_matrix()),
+                support_matrix=support_matrix,
+                support_matrix_json=json.dumps(support_matrix),
                 support_overview=registry.support_overview(),
                 srv_info=_disk_banner(storage.root),
                 asset_version=asset_version,
