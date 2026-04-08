@@ -67,6 +67,103 @@ def test_upload_persists_valid_conversion_options(client, app):
     }
 
 
+def test_upload_persists_valid_flac_conversion_options(client, app):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "flac",
+            "audio_compression_level": "8",
+            "audio_sample_rate": "48000",
+            "files": (BytesIO(b"fake-wave"), "demo.wav"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    job = next(iter(app.jobs.jobs.values()))
+    assert job.conversion_options == {
+        "audio_compression_level": "8",
+        "audio_sample_rate": "48000",
+    }
+
+
+def test_upload_persists_valid_video_conversion_options(client, app):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "webm",
+            "video_bitrate": "2M",
+            "video_resolution": "720p",
+            "files": (BytesIO(b"fake-video"), "clip.mp4"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    job = next(iter(app.jobs.jobs.values()))
+    assert job.conversion_options == {
+        "video_bitrate": "2M",
+        "video_resolution": "720p",
+    }
+
+
+def test_upload_persists_valid_archive_conversion_options(client, app):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "7z",
+            "archive_compression_level": "9",
+            "files": (BytesIO(b"fake-zip"), "sample.zip"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    job = next(iter(app.jobs.jobs.values()))
+    assert job.conversion_options == {
+        "archive_compression_level": "9",
+    }
+
+
+def test_upload_rejects_invalid_video_conversion_option_value(client):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "webm",
+            "video_bitrate": "12M",
+            "files": (BytesIO(b"fake-video"), "clip.mp4"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"invalid value for bitrate" in response.data
+
+
+def test_upload_rejects_invalid_archive_conversion_option_value(client):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "7z",
+            "archive_compression_level": "11",
+            "files": (BytesIO(b"fake-zip"), "sample.zip"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"invalid value for compression" in response.data
+
+
+def test_upload_rejects_invalid_flac_conversion_option_value(client):
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "flac",
+            "audio_compression_level": "11",
+            "files": (BytesIO(b"fake-wave"), "demo.wav"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"invalid value for compression" in response.data
+
+
 def test_upload_rejects_invalid_conversion_option_value(client):
     response = client.post(
         "/jobs",

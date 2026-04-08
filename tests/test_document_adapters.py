@@ -14,6 +14,30 @@ def test_build_magick_command(tmp_path: Path):
     assert cmd == ["magick", str(tmp_path / "demo.webp"), str(tmp_path / "demo.png")]
 
 
+def test_build_magick_command_applies_image_quality_for_lossy_output(tmp_path: Path):
+    cmd = build_magick_command(
+        tmp_path / "demo.png",
+        tmp_path / "demo.webp",
+        conversion_options={"image_quality": "85"},
+    )
+    assert cmd == [
+        "magick",
+        str(tmp_path / "demo.png"),
+        "-quality",
+        "85",
+        str(tmp_path / "demo.webp"),
+    ]
+
+
+def test_build_magick_command_ignores_image_quality_for_non_lossy_output(tmp_path: Path):
+    cmd = build_magick_command(
+        tmp_path / "demo.png",
+        tmp_path / "demo.bmp",
+        conversion_options={"image_quality": "85"},
+    )
+    assert cmd == ["magick", str(tmp_path / "demo.png"), str(tmp_path / "demo.bmp")]
+
+
 def test_build_pandoc_command(tmp_path: Path):
     cmd = build_pandoc_command(tmp_path / "demo.md", tmp_path / "demo.pdf")
     assert "--pdf-engine=tectonic" in cmd

@@ -41,7 +41,7 @@ class Converter:
             run_subprocess(build_ffmpeg_command(source_path, dest_path, conversion_options=options), env=self.env)
             return
         if route.adapter_name == "imagemagick":
-            run_subprocess(build_magick_command(source_path, dest_path), env=self.env)
+            run_subprocess(build_magick_command(source_path, dest_path, conversion_options=options), env=self.env)
             return
         if route.adapter_name == "pandoc":
             run_subprocess(build_pandoc_command(source_path, dest_path), env=self.env)
@@ -50,7 +50,13 @@ class Converter:
             with TemporaryDirectory(dir=str(dest_path.parent)) as tmpdir:
                 extracted_root = Path(tmpdir) / "extracted"
                 extract_archive(source_path, extracted_root, env=self.env)
-                write_archive(extracted_root, dest_path, route.output_ext, env=self.env)
+                write_archive(
+                    extracted_root,
+                    dest_path,
+                    route.output_ext,
+                    env=self.env,
+                    conversion_options=options,
+                )
             return
         if route.adapter_name == "libreoffice":
             convert_with_soffice(source_path, dest_path, output_ext=route.output_ext, env=self.env)
