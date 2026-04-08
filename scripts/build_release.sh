@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python}"
 SFX_PATH="$ROOT/dist/convertparty-sfx.py"
 PAYLOAD_PATH="$ROOT/dist/payload.tar.gz"
+DOCKER_IMAGE_REF="${DOCKER_IMAGE_REF:-convertparty:local}"
 
 cd "$ROOT"
 
@@ -25,6 +26,15 @@ fi
 if [[ ! -f "$PAYLOAD_PATH" ]]; then
   echo "[build] missing artifact: $PAYLOAD_PATH" >&2
   exit 1
+fi
+
+if command -v docker >/dev/null 2>&1; then
+  echo "[build] docker available; building image smoke artifact"
+  docker build -t "$DOCKER_IMAGE_REF" .
+  echo "[build] running docker smoke check"
+  docker run --rm "$DOCKER_IMAGE_REF" --help >/dev/null
+else
+  echo "[build] docker not available; skipping docker image smoke check"
 fi
 
 echo "[build] artifacts ready"

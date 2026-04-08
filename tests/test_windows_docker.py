@@ -25,6 +25,20 @@ from convertparty.windows_docker import (
 )
 
 
+def test_dockerfile_runs_convertparty_main_module():
+    dockerfile = Path("Dockerfile").read_text()
+
+    assert 'EXPOSE 3923' in dockerfile
+    assert 'CMD ["python", "-m", "convertparty.main"' in dockerfile
+    assert '"--bundle-dir", "/opt/convertparty/build/tools/linux-x86_64"' in dockerfile
+
+
+def test_dockerfile_mentions_staged_linux_tools():
+    dockerfile = Path("Dockerfile").read_text()
+
+    assert "COPY build/tools/linux-x86_64 ./build/tools/linux-x86_64" in dockerfile
+
+
 def test_windows_paths_uses_expected_appdata_locations(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     appdata = tmp_path / "Roaming"
     localappdata = tmp_path / "Local"
