@@ -2,21 +2,15 @@ from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
-import re
 import tarfile
 import zipfile
 
 from convertparty.adapters.common import AdapterError, run_subprocess
 
 
-_WINDOWS_DRIVE_RE = re.compile(r"^[a-zA-Z]:[/\\\\]")
-
-
 def _is_safe_member_path(name: str) -> bool:
     normalized = name.replace("\\", "/")
     if not normalized or normalized.startswith("/") or normalized.startswith("../"):
-        return False
-    if _WINDOWS_DRIVE_RE.match(name):
         return False
     return ".." not in PurePosixPath(normalized).parts
 

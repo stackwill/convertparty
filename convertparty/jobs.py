@@ -181,7 +181,7 @@ class JobQueue:
                     item.output_format,
                 )
                 dest_path.parent.mkdir(parents=True, exist_ok=True)
-                self.converter.convert(
+                actual_path = self.converter.convert(
                     source_name=item.source_name,
                     source_path=item.source_path,
                     output_ext=item.output_format,
@@ -191,8 +191,8 @@ class JobQueue:
                 result = self.storage.create_result(
                     job_id=item.job_id,
                     task_id=item.task_id,
-                    filename=dest_path.name.removeprefix(f"{item.task_id}-"),
-                    stored_path=dest_path,
+                    filename=actual_path.name.removeprefix(f"{item.task_id}-"),
+                    stored_path=actual_path,
                 )
                 self.jobs.mark_complete(
                     item.job_id,

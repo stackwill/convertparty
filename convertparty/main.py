@@ -16,15 +16,6 @@ from convertparty.app import create_app
 from convertparty.qr import qr_text
 from convertparty.runtime_contract import DEFAULT_HOST, DEFAULT_PORT
 
-try:
-    from convertparty.windows_docker import launch_windows_mode
-except ModuleNotFoundError as exc:
-    if exc.name != "convertparty.windows_docker":
-        raise
-
-    def launch_windows_mode(*, argv: list[str]) -> int:
-        raise RuntimeError("windows launcher is not available")
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="convertparty")
@@ -117,7 +108,25 @@ def discover_lan_ip() -> str | None:
 
 
 def tool_status_map(bundle_dir: Path | None) -> dict[str, str]:
-    names = ("ffmpeg", "jq", "duckdb", "magick", "pandoc", "tectonic", "7z", "soffice", "ebook-convert", "pdftotext", "yq", "xq", "tomlq", "dcraw")
+    names = (
+        "ffmpeg",
+        "jq",
+        "duckdb",
+        "magick",
+        "pandoc",
+        "tectonic",
+        "7z",
+        "soffice",
+        "ebook-convert",
+        "pdftotext",
+        "pdftocairo",
+        "pdfinfo",
+        "tesseract",
+        "yq",
+        "xq",
+        "tomlq",
+        "dcraw",
+    )
     tool_bin = bundle_dir / "bin" if bundle_dir else None
     status: dict[str, str] = {}
     for name in names:
@@ -309,8 +318,6 @@ def _run_linux_mode(argv: list[str] | None = None) -> int:
 
 
 def run(argv: list[str] | None = None) -> int:
-    if sys.platform == "win32":
-        return launch_windows_mode(argv=list(argv or sys.argv[1:]))
     _run_linux_mode(argv)
     return 0
 

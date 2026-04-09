@@ -192,6 +192,8 @@ def build_web_app(storage, jobs, converter, queue=None):
         ordered_jobs = list(jobs.jobs.values())[::-1]
         ready_results = [record for record in reversed(list(storage.results.values())) if not record.downloaded]
         support_matrix = registry.support_matrix()
+        support_sections = registry.support_sections()
+        support_stats = registry.support_stats()
         return Response(
             template.render(
                 jobs=ordered_jobs,
@@ -203,6 +205,8 @@ def build_web_app(storage, jobs, converter, queue=None):
                 flash_info=info,
                 support_matrix=support_matrix,
                 support_matrix_json=json.dumps(support_matrix),
+                support_sections=support_sections,
+                support_stats=support_stats,
                 conversion_option_matrix_json=json.dumps(option_matrix),
                 support_overview=registry.support_overview(),
                 page_view=_dashboard_view(page_view),

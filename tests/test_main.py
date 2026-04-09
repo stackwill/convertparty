@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 import convertparty.main as main_mod
-from convertparty.runtime_contract import DEFAULT_CONTAINER_PORT, DEFAULT_HOST, DEFAULT_PORT
+from convertparty.runtime_contract import DEFAULT_HOST, DEFAULT_PORT
 
 from convertparty.main import (
     build_parser,
@@ -82,6 +82,9 @@ def test_tool_status_map_reports_bundled_optional_tools(tmp_path: Path):
     (bundle / "bin" / "jq").write_text("")
     (bundle / "bin" / "duckdb").write_text("")
     (bundle / "bin" / "pdftotext").write_text("")
+    (bundle / "bin" / "pdftocairo").write_text("")
+    (bundle / "bin" / "pdfinfo").write_text("")
+    (bundle / "bin" / "tesseract").write_text("")
     (bundle / "bin" / "yq").write_text("")
     (bundle / "bin" / "xq").write_text("")
     (bundle / "bin" / "tomlq").write_text("")
@@ -90,35 +93,28 @@ def test_tool_status_map_reports_bundled_optional_tools(tmp_path: Path):
     assert status["jq"] == "bundled"
     assert status["duckdb"] == "bundled"
     assert status["pdftotext"] == "bundled"
+    assert status["pdftocairo"] == "bundled"
+    assert status["pdfinfo"] == "bundled"
+    assert status["tesseract"] == "bundled"
     assert status["yq"] == "bundled"
     assert status["xq"] == "bundled"
     assert status["tomlq"] == "bundled"
     assert status["dcraw"] == "bundled"
 
 
-def test_runtime_contract_defaults_match_launcher_expectations():
+def test_runtime_contract_defaults_match_linux_expectations():
     assert DEFAULT_PORT == 3923
-    assert DEFAULT_CONTAINER_PORT == 3923
 
 
-def test_main_dispatches_to_windows_launcher(monkeypatch: pytest.MonkeyPatch):
+def test_run_invokes_linux_mode(monkeypatch: pytest.MonkeyPatch):
     called: dict[str, object] = {}
 
-    def fake_launch_windows(*, argv: list[str]) -> int:
+    def fake_run_linux(argv: list[str] | None) -> None:
         called["argv"] = argv
-        return 0
 
-    monkeypatch.setattr(main_mod.sys, "platform", "win32")
-    monkeypatch.setattr(main_mod, "launch_windows_mode", fake_launch_windows)
+    monkeypatch.setattr(main_mod, "_run_linux_mode", fake_run_linux)
 
     exit_code = main_mod.run(argv=["--port", "4010"])
 
     assert exit_code == 0
     assert called["argv"] == ["--port", "4010"]
-
-
-def test_main_returns_failure_when_windows_launcher_fails(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(main_mod.sys, "platform", "win32")
-    monkeypatch.setattr(main_mod, "launch_windows_mode", lambda *, argv: 1)
-
-    assert main_mod.run([]) == 1

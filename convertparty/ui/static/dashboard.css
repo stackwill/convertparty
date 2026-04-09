@@ -393,11 +393,83 @@
   gap: 0.9em;
 }
 
+.route-sections {
+  display: grid;
+  gap: 1.15em;
+}
+
+.route-section {
+  display: grid;
+  gap: 0.8em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 0.9em;
+}
+
+.route-section-head,
+.route-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  flex-wrap: wrap;
+}
+
+.route-section-head strong,
+.route-summary strong {
+  color: var(--fg-max);
+}
+
+.route-section-head {
+  cursor: pointer;
+  list-style: none;
+}
+
+.route-section-head::-webkit-details-marker {
+  display: none;
+}
+
+.route-section-head::after {
+  content: "▸";
+  color: var(--fg-weak);
+  margin-left: auto;
+  transition: transform 0.14s ease;
+}
+
+.route-section[open] .route-section-head::after {
+  transform: rotate(90deg);
+}
+
+.route-section-head span,
+.route-summary span {
+  color: var(--fg-weak);
+}
+
+.route-search-field {
+  margin: 0.9em 0 1.15em;
+}
+
+.route-search-field input {
+  width: 100%;
+}
+
+.route-empty-note.is-hidden {
+  display: none;
+}
+
 .route-row {
   display: grid;
   gap: 0.55em;
   padding: 0 0 0.95em;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.route-section > .route-list {
+  padding-top: 0.15em;
+}
+
+.route-section > .route-list > .route-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 .route-head {

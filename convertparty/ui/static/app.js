@@ -7,6 +7,18 @@
   const body = document.body;
   const supportMatrix = supportNode ? JSON.parse(supportNode.textContent || "{}") : {};
   const conversionOptionMatrix = optionNode ? JSON.parse(optionNode.textContent || "{}") : {};
+  const compoundExtensions = {
+    "tar.gz": "tar.gz",
+    "tar.xz": "tar.xz",
+    "tar.bz2": "tar.bz2",
+    "tar.zst": "tar.zst",
+    tgz: "tar.gz",
+    txz: "tar.xz",
+    tbz2: "tar.bz2",
+    tbz: "tar.bz2",
+    tzst: "tar.zst",
+  };
+  const routeSearchInputs = [...document.querySelectorAll("[data-route-search]")];
   const trays = [...document.querySelectorAll(".optray")];
   const SIDEBAR_KEY = "convertparty_sidebar_width";
   const SIDEBAR_COLLAPSED_KEY = "convertparty_sidebar_collapsed";
@@ -67,8 +79,15 @@
   }
 
   function extensionFor(name) {
-    const dot = name.lastIndexOf(".");
-    return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
+    const lowered = name.toLowerCase();
+    const knownSuffixes = Object.keys(compoundExtensions).sort((left, right) => right.length - left.length);
+    for (const suffix of knownSuffixes) {
+      if (lowered.endsWith(`.${suffix}`) || lowered === suffix) {
+        return compoundExtensions[suffix];
+      }
+    }
+    const dot = lowered.lastIndexOf(".");
+    return dot === -1 ? "" : lowered.slice(dot + 1);
   }
 
   function sharedOutputs(files) {
@@ -171,6 +190,29 @@
     const description = schema.description ? `<p class="conversion-options-copy">${schema.description}</p>` : "";
     grid.innerHTML = `${description}${schema.fields.map((field) => fieldMarkup(field)).join("")}`;
     return true;
+  }
+
+  function applyRouteSearch(query) {
+    const needle = query.trim().toLowerCase();
+    for (const section of document.querySelectorAll("[data-route-section]")) {
+      let visibleCount = 0;
+      for (const row of section.querySelectorAll("[data-route-row]")) {
+        const haystack = row.dataset.routeSearchText || "";
+        const matches = !needle || haystack.includes(needle);
+        row.hidden = !matches;
+        if (matches) {
+          visibleCount += 1;
+        }
+      }
+      section.hidden = visibleCount === 0;
+      if ("open" in section) {
+        section.open = !!needle && visibleCount > 0;
+      }
+    }
+    const hasVisibleRows = !!document.querySelector("[data-route-row]:not([hidden])");
+    for (const emptyNote of document.querySelectorAll("[data-route-empty]")) {
+      emptyNote.classList.toggle("is-hidden", hasVisibleRows);
+    }
   }
 
   function updateDashboardForm() {
@@ -357,6 +399,21 @@
 
   if (body) {
     showToast(body.dataset.flashError || body.dataset.flashInfo || "");
+  }
+
+  if (routeSearchInputs.length) {
+    const syncRouteSearch = (value, source) => {
+      for (const input of routeSearchInputs) {
+        if (input !== source) {
+          input.value = value;
+        }
+      }
+      applyRouteSearch(value);
+    };
+    for (const input of routeSearchInputs) {
+      input.addEventListener("input", () => syncRouteSearch(input.value, input));
+    }
+    applyRouteSearch(routeSearchInputs[0].value || "");
   }
 
   window.addEventListener("pagehide", flushPendingResultDeletes);

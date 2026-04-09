@@ -16,7 +16,7 @@ def test_is_safe_member_path_rejects_traversal():
     assert _is_safe_member_path("folder/file.txt")
     assert not _is_safe_member_path("../escape.txt")
     assert not _is_safe_member_path("/absolute/file.txt")
-    assert not _is_safe_member_path(r"C:\escape.txt")
+    assert not _is_safe_member_path("folder/../escape.txt")
 
 
 @pytest.mark.skipif(shutil.which("7z") is None, reason="7z is required for archive conversion")

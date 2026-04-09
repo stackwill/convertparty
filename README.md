@@ -11,13 +11,23 @@
 </p>
 
 <p align="center">
-  <strong>Copyparty's appliance feel, rebuilt around file conversion.</strong><br>
+  <strong>A small Linux-first conversion appliance with a bundled runtime.</strong><br>
   Upload loose files, choose one output format, watch the queue, download completed results.
 </p>
 
-`convertparty` is a Linux-first bulk file conversion appliance with a plain, operational web UI and a self-extracting Python release artifact. The project takes heavy inspiration from `copyparty`'s startup experience, terminal ergonomics, utility-first HTML, and "download one thing, run one thing" philosophy, but it is built from scratch around conversion jobs instead of file sharing.
+`convertparty` is a Linux-first bulk file conversion appliance with a plain operational web UI and a self-extracting Python release artifact. It takes heavy inspiration from `copyparty`'s startup experience, terminal ergonomics, utility-first HTML, and appliance-like feel, but it is built from scratch around conversion jobs instead of file sharing.
 
 > Core rule: if a conversion path is presented as supported, the release artifact is expected to contain every runtime dependency needed to execute that path. No host-installed converters should be required for supported features.
+
+## Project status
+
+`convertparty` is currently best described as a usable, tested, intentionally narrow local utility rather than a broad self-hosted platform.
+
+- The current browser flow works: upload loose files, choose a shared output, submit a batch, watch progress, download outputs.
+- The Linux SFX build path exists and bundles the converter stack needed for supported routes.
+- The codebase is compact and active enough to extend, but the product scope is intentionally conservative.
+- The project is not trying to outgrow into a general hosted conversion service or chase every format forever.
+- Local test status at the time of writing: `117 passed`.
 
 ## Why this exists
 
@@ -38,6 +48,8 @@ Most conversion tools are either:
 
 If `copyparty` is "bring your own browser and immediately have a useful local file appliance," `convertparty` is the same instinct pointed at conversion.
 
+The point of the project is less "be the biggest converter" and more "ship an honest appliance artifact that really contains what it claims to support."
+
 ## Highlights
 
 - Self-extracting Python SFX for Linux releases
@@ -46,23 +58,24 @@ If `copyparty` is "bring your own browser and immediately have a useful local fi
 - Direct download for single-file jobs and zip bundle download for multi-file jobs
 - Terminal startup banner with bundled tool visibility and optional QR output
 - Runtime that prefers bundled binaries over host-installed ones
-- Docker-backed Windows launcher path for the same Linux appliance image
 - Curated conversion options for selected routes such as bitrate, resolution, quality, and archive compression
 
 ## Support at a glance
 
-When the full bundled toolchain is staged, the registry currently exposes direct routes across **8 domains**, **176 input extensions**, and **101 route definitions**.
+When the full bundled toolchain is staged, the registry currently exposes support across **11 domains**, **195 input extensions**, **75 output extensions**, **110 adapter route definitions**, and **2,386 direct input to output conversion pairs**.
 
 | Domain | Backing tool | What it covers |
 | --- | --- | --- |
 | Audio | `ffmpeg` | Common audio transcodes such as `wav -> mp3`, `flac -> opus`, `m4a -> wav` |
 | Video | `ffmpeg` | Container and media conversion such as `mp4 -> webm`, `mov -> gif`, `mkv -> mp3` |
 | Images | `ImageMagick`, RAW adapter | Raster and image export such as `png -> webp`, `heic -> jpg`, `nef -> tiff` |
-| Documents | `pandoc`, `tectonic`, `pdftotext` | Text and document conversion such as `md -> pdf`, `docbook -> epub`, `pdf -> txt` |
+| Documents | `pandoc`, `tectonic`, `pdftotext`, `pdftocairo` | Text and document conversion such as `md -> pdf`, `docbook -> epub`, `pdf -> txt`, `pdf -> png` |
 | Office docs | `LibreOffice` | Office-oriented routes such as `docx -> pdf`, `xlsx -> csv`, `pptx -> html` |
 | Ebooks | `Calibre` | Ebook conversion such as `epub -> azw3`, `mobi -> epub`, `pdf -> fb2` |
 | Archives | `7z` | Archive-to-archive repacking such as `zip -> tar.gz`, `rar -> 7z`, `tar.xz -> zip` |
-| Structured + tabular data | `jq`/`yq`/`xq`/`tomlq`, `DuckDB` | `json <-> yaml`, `toml -> json`, `csv <-> parquet`, `jsonl -> tsv` |
+| OCR | `tesseract` | Image-to-text extraction such as `png -> txt`, `tiff -> hocr`, `jpg -> tsv` |
+| Structured data | `jq`/`yq`/`xq`/`tomlq` | `json <-> yaml`, `toml -> json`, `xml -> yaml` |
+| Tabular data | `DuckDB` | `csv <-> parquet`, `jsonl -> tsv`, `parquet -> json` |
 
 Representative format families currently wired into the registry:
 
@@ -164,17 +177,43 @@ That build currently does the following:
 1. Compiles the Python source as a quick sanity check
 2. Stages the native converter toolchain into `build/tools/linux-x86_64`
 3. Bundles Python dependencies needed by the appliance into `build/pylib`
-4. Writes build metadata such as the default container image repository
-5. Produces the SFX and payload artifacts in `dist/`
-6. If Docker is available, builds a local image and smoke-checks the bundled `yq` wrapper
+4. Produces the SFX and payload artifacts in `dist/`
 
 If you want the manual build path:
 
 ```bash
 bash scripts/stage_tools.sh
 python scripts/build_sfx.py
-docker build -t convertparty:local .
-docker run --rm -p 3923:3923 convertparty:local
+```
+
+## Releasing
+
+Releases are built locally and uploaded manually. There is intentionally no GitHub Actions release pipeline attached to tags.
+
+Build release artifacts and checksums:
+
+```bash
+bash scripts/prepare_release.sh
+```
+
+That produces:
+
+- `dist/convertparty-sfx.py`
+- `dist/payload.tar.gz`
+- `dist/SHA256SUMS.txt`
+
+Then either:
+
+1. Open GitHub's "Draft a new release" page and upload those files manually.
+2. Or use the GitHub CLI:
+
+```bash
+gh release create v0.1.0 \
+  dist/convertparty-sfx.py \
+  dist/payload.tar.gz \
+  dist/SHA256SUMS.txt \
+  --draft \
+  --title v0.1.0
 ```
 
 ## Release artifact behavior
@@ -224,48 +263,12 @@ Some of these need packaging-specific wrappers so the bundle stays relocatable:
 
 This is the appliance contract in practice: supported routes should come from bundled capability, not lucky host state.
 
-## Docker image
-
-The repository also supports packaging the appliance as a Docker image. The image:
-
-- copies the staged Linux tools from `build/tools/linux-x86_64`
-- copies the bundled Python support tree from `build/pylib`
-- installs the local `convertparty` package
-- starts `convertparty.main` on port `3923`
-
-Build and run:
-
-```bash
-docker build -t convertparty:local .
-docker run --rm -p 3923:3923 convertparty:local
-```
-
-## Windows mode
-
-Windows is currently treated as a launcher target, not a native bundled converter target.
-
-When `convertparty` is run on Windows:
-
-- it checks for Docker Desktop
-- it resolves a container image reference
-- it ensures the image is present locally, pulling if needed
-- it starts the Linux appliance image as a managed container
-- it mounts Windows config and state directories into the container
-
-Relevant environment variables:
-
-- `CONVERTPARTY_IMAGE` overrides the full image reference
-- `CONVERTPARTY_CONTAINER_NAME` overrides the managed container name
-- `CONVERTPARTY_IMAGE_REPOSITORY` is used during build time to stamp the default GHCR repository into artifacts
-
-The default image reference is versioned from the project version, for example `ghcr.io/<owner>/<repo>:v0.1.0`.
-
 ## Project layout
 
 ```text
 convertparty/
 ├── convertparty/
-│   ├── main.py               # CLI startup, banner, QR output, Linux/Windows dispatch
+│   ├── main.py               # CLI startup, banner, and QR output
 │   ├── app.py                # Runtime wiring
 │   ├── web.py                # Routes, forms, downloads, HTML rendering
 │   ├── jobs.py               # Job models, queue, restart reconciliation
@@ -278,22 +281,22 @@ convertparty/
 │   ├── stage_tools.sh        # Stage native toolchain into the release bundle
 │   ├── build_sfx.py          # Build the self-extracting Python release
 │   ├── build_release.sh      # End-to-end release build
+│   ├── prepare_release.sh    # Build artifacts, write checksums, print release steps
 │   └── run_dev.sh            # Local dev launcher
-├── tests/                    # Behavioral coverage for web flow, registry, SFX, Windows launcher
-└── Dockerfile                # Container packaging for the Linux appliance
+└── tests/                    # Behavioral coverage for web flow, registry, and SFX
 ```
 
 ## Current status
 
-`convertparty` is already usable as a local conversion appliance, but it is still clearly in early project territory:
+`convertparty` is usable today, but it is intentionally scoped:
 
-- the product shape is coherent
+- the core product loop is present and works
 - the release artifact model exists
-- the toolchain staging logic is real
-- the route matrix is broad
+- the bundled toolchain staging logic is real
+- the route matrix is broad enough to be useful
 - the UI is intentionally operational rather than polished like a consumer app
 
-The next bar is not "add more extensions forever." It is making sure every claimed route keeps honoring the appliance contract from the built SFX itself.
+The next bar is not "add more extensions forever." It is keeping the shipped artifact honest: every claimed route should keep honoring the appliance contract from the built SFX itself.
 
 ## Development notes
 

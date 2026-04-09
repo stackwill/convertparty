@@ -2,6 +2,13 @@ from __future__ import annotations
 
 from io import BytesIO
 
+from werkzeug.test import Client
+from werkzeug.wrappers import Response
+
+from convertparty.app import create_app
+from convertparty.convert import Converter
+from convertparty.registry import RouteRegistry
+
 
 def test_dashboard_page_renders(client):
     response = client.get("/")
@@ -10,6 +17,8 @@ def test_dashboard_page_renders(client):
     assert b"supported routes" in response.data
     assert b"conversion-option-matrix" in response.data
     assert b"send msg to srv log" in response.data
+    assert b"formats supported" in response.data
+    assert b'placeholder="find inputs or outputs"' in response.data
     assert b"Bulk conversion appliance" not in response.data
 
 
@@ -122,6 +131,45 @@ def test_upload_persists_valid_archive_conversion_options(client, app):
     }
 
 
+def test_upload_persists_valid_ocr_conversion_options(client, app, monkeypatch):
+    import convertparty.conversion_options as conversion_options
+
+    monkeypatch.setattr(conversion_options, "list_tesseract_languages", lambda: ("eng", "deu", "osd"))
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "txt",
+            "ocr_language": "eng",
+            "ocr_page_segmentation": "6",
+            "files": (BytesIO(b"fake-image"), "scan.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    job = next(iter(app.jobs.jobs.values()))
+    assert job.conversion_options == {
+        "ocr_language": "eng",
+        "ocr_page_segmentation": "6",
+    }
+
+
+def test_upload_rejects_invalid_ocr_language_option(client, monkeypatch):
+    import convertparty.conversion_options as conversion_options
+
+    monkeypatch.setattr(conversion_options, "list_tesseract_languages", lambda: ("eng",))
+    response = client.post(
+        "/jobs",
+        data={
+            "output_format": "txt",
+            "ocr_language": "fra",
+            "files": (BytesIO(b"fake-image"), "scan.png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 400
+    assert b"invalid value for language" in response.data
+
+
 def test_upload_rejects_invalid_video_conversion_option_value(client):
     response = client.post(
         "/jobs",
@@ -228,3 +276,37 @@ def test_job_status_exposes_download_url_for_single_result(client, app):
     response = client.get(f"/jobs/{job.job_id}/status")
     assert response.status_code == 200
     assert record.result_id.encode("utf-8") in response.data
+
+
+def test_routes_page_orders_sections_and_includes_raw_group(tmp_path):
+    registry = RouteRegistry.default(
+        available_tools={
+            "ffmpeg",
+            "magick",
+            "pandoc",
+            "tectonic",
+            "soffice",
+            "ebook-convert",
+            "7z",
+            "raw",
+            "tesseract",
+            "structured",
+            "duckdb",
+        }
+    )
+    app = create_app(
+        state_dir=tmp_path / "runtime",
+        converter=Converter(registry),
+        start_workers=False,
+    )
+    client = Client(app, Response)
+
+    response = client.get("/?view=routes")
+    assert response.status_code == 200
+    body = response.data
+    assert body.count(b'placeholder="find inputs or outputs"') == 2
+    assert body.count(b'<details class="route-section"') == 22
+    assert b'data-route-domain="audio" open' not in body
+    assert body.index(b'data-route-domain="audio"') < body.index(b'data-route-domain="archive"')
+    assert body.index(b'data-route-domain="archive"') < body.index(b'data-route-domain="raw"')
+    assert b'aria-label="RAW conversion routes"' in body

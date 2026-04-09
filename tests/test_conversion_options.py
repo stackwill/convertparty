@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import convertparty.conversion_options as conversion_options
 from convertparty.conversion_options import normalize_submitted_options, schema_for_selection
 from convertparty.registry import RouteRegistry
 
@@ -95,3 +96,32 @@ def test_normalize_submitted_options_accepts_valid_archive_compression_level():
     values, errors = normalize_submitted_options({"archive_compression_level": "5"}, schema)
     assert errors == []
     assert values == {"archive_compression_level": "5"}
+
+
+def test_schema_for_selection_exposes_ocr_options(monkeypatch):
+    monkeypatch.setattr(conversion_options, "list_tesseract_languages", lambda: ("eng", "deu", "osd"))
+    registry = RouteRegistry.default(available_tools={"tesseract"})
+    schema = schema_for_selection(registry, ["scan.png"], "txt")
+    assert schema is not None
+    assert _field_names(schema) == ["ocr_language", "ocr_page_segmentation"]
+
+
+def test_normalize_submitted_options_accepts_valid_ocr_values(monkeypatch):
+    monkeypatch.setattr(conversion_options, "list_tesseract_languages", lambda: ("eng", "deu", "osd"))
+    registry = RouteRegistry.default(available_tools={"tesseract"})
+    schema = schema_for_selection(registry, ["scan.png"], "hocr")
+    values, errors = normalize_submitted_options(
+        {"ocr_language": "eng", "ocr_page_segmentation": "6"},
+        schema,
+    )
+    assert errors == []
+    assert values == {"ocr_language": "eng", "ocr_page_segmentation": "6"}
+
+
+def test_normalize_submitted_options_rejects_invalid_ocr_language(monkeypatch):
+    monkeypatch.setattr(conversion_options, "list_tesseract_languages", lambda: ("eng",))
+    registry = RouteRegistry.default(available_tools={"tesseract"})
+    schema = schema_for_selection(registry, ["scan.png"], "txt")
+    values, errors = normalize_submitted_options({"ocr_language": "fra"}, schema)
+    assert values == {}
+    assert errors == ["invalid value for language"]

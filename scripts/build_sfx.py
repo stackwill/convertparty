@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import importlib.util
 import importlib.metadata
-import os
 from pathlib import Path
 import base64
 import shutil
-import subprocess
 import tarfile
 
 
@@ -155,23 +153,6 @@ def _install_cleanup_handlers(work: Path) -> None:
 
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, _handle_signal)
-
-
-def _run_windows_mode(work: Path, removed_dirs: list[str]) -> None:
-    post_startup_notes = [
-        f"SFX cleanup removed stale extracted bundle: {name}"
-        for name in removed_dirs
-    ]
-    if not post_startup_notes:
-        post_startup_notes.append("SFX cleanup found no stale extracted bundles.")
-    _stash_post_startup_notes(post_startup_notes)
-    _emit_sfx("step", "handing off to convertparty windows launcher")
-    sys.path.insert(0, str(work / "pylib"))
-    sys.path.insert(0, str(work))
-    os.chdir(work)
-    runpy.run_module("convertparty.main", run_name="__main__")
-
-
 def main() -> None:
     work = _pick_workdir()
     _write_runtime_marker(work)
@@ -189,9 +170,6 @@ def main() -> None:
     print("")
     with tarfile.open(payload_path, "r:gz") as tf:
         tf.extractall(work)
-    if sys.platform == "win32":
-        _run_windows_mode(work, removed_dirs)
-        return
     _emit_sfx("step", "configuring bundled tool environment")
     bin_dir = work / "tools" / "linux-x86_64" / "bin"
     lib_dir = work / "tools" / "linux-x86_64" / "lib"
@@ -230,9 +208,6 @@ if __name__ == "__main__":
     main()
 """
 
-BUILD_META_PATH = Path("build/generated/convertparty/_build_meta.py")
-FALLBACK_IMAGE_REPOSITORY = "ghcr.io/convertparty/convertparty"
-
 
 def _copy_package(name: str, target_root: Path) -> None:
     spec = importlib.util.find_spec(name)
@@ -264,49 +239,6 @@ def _copy_dist_info(distribution_name: str, target_root: Path) -> None:
     )
 
 
-def detect_default_image_repository(root: Path) -> str:
-    override = os.environ.get("CONVERTPARTY_IMAGE_REPOSITORY", "").strip()
-    if override:
-        return override
-
-    try:
-        remote = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=root,
-            capture_output=True,
-            check=False,
-            text=True,
-        )
-    except OSError:
-        return FALLBACK_IMAGE_REPOSITORY
-
-    if remote.returncode != 0:
-        return FALLBACK_IMAGE_REPOSITORY
-
-    remote_url = remote.stdout.strip()
-    if remote_url.startswith("git@github.com:"):
-        repo_path = remote_url.removeprefix("git@github.com:")
-    elif remote_url.startswith("https://github.com/"):
-        repo_path = remote_url.removeprefix("https://github.com/")
-    else:
-        return FALLBACK_IMAGE_REPOSITORY
-
-    repo_path = repo_path.removesuffix(".git").strip("/")
-    if repo_path.count("/") != 1:
-        return FALLBACK_IMAGE_REPOSITORY
-    return f"ghcr.io/{repo_path}"
-
-
-def write_build_meta(root: Path) -> Path:
-    target = root / BUILD_META_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(
-        'DEFAULT_IMAGE_REPOSITORY = "{}"\n'.format(detect_default_image_repository(root)),
-        encoding="utf-8",
-    )
-    return target
-
-
 def stage_python_libs(root: Path) -> Path:
     target = root / "build" / "pylib"
     if target.exists():
@@ -326,11 +258,9 @@ def build_sfx() -> Path:
     dist.mkdir(exist_ok=True)
     payload = dist / "payload.tar.gz"
     pylib_dir = stage_python_libs(root)
-    build_meta = write_build_meta(root)
 
     with tarfile.open(payload, "w:gz") as tf:
         tf.add(root / "convertparty", arcname="convertparty")
-        tf.add(build_meta, arcname="convertparty/_build_meta.py")
         tf.add(pylib_dir, arcname="pylib")
         tf.add(root / "pyproject.toml", arcname="pyproject.toml")
         tools_dir = root / "build" / "tools"

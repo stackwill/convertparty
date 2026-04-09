@@ -1,5 +1,54 @@
 {% extends "base.html" %}
 
+{% macro render_routes_panel() %}
+  <h2>supported routes</h2>
+  <p class="routes-intro">Full format matrix grouped by file type. Search matches both input and output formats, and the list is generated directly from the live bundled route registry.</p>
+  <div class="route-summary" aria-label="supported format totals">
+    <strong>{{ support_stats.total_formats }} formats supported</strong>
+    <span>{{ support_stats.input_formats }} inputs</span>
+    <span>{{ support_stats.output_formats }} outputs</span>
+    <span>{{ support_stats.route_count }} routes</span>
+  </div>
+  <label class="field route-search-field">
+    <span>search formats</span>
+    <input type="search" placeholder="find inputs or outputs" autocomplete="off" spellcheck="false" data-route-search>
+  </label>
+  <p class="empty-note route-empty-note is-hidden" data-route-empty>no matching formats.</p>
+  <div class="route-sections" data-route-groups>
+    {% for section in support_sections %}
+    <details class="route-section" data-route-section data-route-domain="{{ section.domain }}">
+      <summary class="route-section-head">
+        <div>
+          <strong>{{ section.label }}</strong>
+          <span>{{ section.input_count }} input{% if section.input_count != 1 %}s{% endif %}</span>
+        </div>
+        <span>{{ section.output_count }} output{% if section.output_count != 1 %}s{% endif %}</span>
+      </summary>
+      <ul class="route-list route-list-full" aria-label="{{ section.label }} conversion routes">
+        {% for entry in section.entries %}
+        <li class="route-row" data-route-row data-route-search-text="{{ (section.label ~ ' ' ~ entry.input ~ ' ' ~ entry.outputs|join(' '))|lower }}">
+          <div class="route-head">
+            <div>
+              <strong>{{ entry.input }}</strong>
+              <span>{{ entry.outputs|length }} output{% if entry.outputs|length != 1 %}s{% endif %}</span>
+            </div>
+          </div>
+          <div class="route-copy">
+            <span class="route-label">exports</span>
+            <p class="route-values route-values-out">
+              {% for output in entry.outputs %}
+              <span class="route-ext">{{ output }}</span>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </p>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
 {% block panels %}
   <section id="tray_queue" class="optray" data-tray="queue">
     <div class="optray-card">
@@ -45,28 +94,7 @@
 
   <section id="tray_routes" class="optray" data-tray="routes">
     <div class="optray-card">
-      <h2>supported routes</h2>
-      <p class="routes-intro">Full format matrix. Each row shows one input type and every output currently exposed by the bundled conversion stack.</p>
-      <ul class="route-list route-list-full" aria-label="supported conversion routes">
-        {% for ext, outputs in support_matrix.items() %}
-        <li class="route-row">
-          <div class="route-head">
-            <div>
-              <strong>{{ ext }}</strong>
-              <span>{{ outputs|length }} output{% if outputs|length != 1 %}s{% endif %}</span>
-            </div>
-          </div>
-          <div class="route-copy">
-            <span class="route-label">exports</span>
-            <p class="route-values route-values-out">
-              {% for output in outputs %}
-              <span class="route-ext">{{ output }}</span>{% if not loop.last %}, {% endif %}
-              {% endfor %}
-            </p>
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
+      {{ render_routes_panel() }}
     </div>
   </section>
 
@@ -213,28 +241,7 @@
   </section>
   {% elif page_view == "routes" %}
   <section class="opbox main-card">
-    <h2>supported routes</h2>
-    <p class="routes-intro">Full format matrix. Each row shows one input type and every output currently exposed by the bundled conversion stack.</p>
-    <ul class="route-list route-list-full" aria-label="supported conversion routes">
-      {% for ext, outputs in support_matrix.items() %}
-      <li class="route-row">
-        <div class="route-head">
-          <div>
-            <strong>{{ ext }}</strong>
-            <span>{{ outputs|length }} output{% if outputs|length != 1 %}s{% endif %}</span>
-          </div>
-        </div>
-        <div class="route-copy">
-          <span class="route-label">exports</span>
-          <p class="route-values route-values-out">
-            {% for output in outputs %}
-            <span class="route-ext">{{ output }}</span>{% if not loop.last %}, {% endif %}
-            {% endfor %}
-          </p>
-        </div>
-      </li>
-      {% endfor %}
-    </ul>
+    {{ render_routes_panel() }}
   </section>
   {% elif page_view == "log" %}
   <section class="opbox main-card">

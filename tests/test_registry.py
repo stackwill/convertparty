@@ -37,11 +37,14 @@ def test_registry_normalizes_compound_archive_extensions():
 
 
 def test_registry_exposes_calibre_and_poppler_routes_when_available():
-    registry = RouteRegistry.default(available_tools={"ebook-convert", "pdftotext"})
+    registry = RouteRegistry.default(available_tools={"ebook-convert", "pdftotext", "pdftocairo", "pdfinfo"})
     assert registry.resolve("book.azw3", "epub") is not None
     pdf_to_txt = registry.resolve("scan.pdf", "txt")
     assert pdf_to_txt is not None
     assert pdf_to_txt.adapter_name == "poppler"
+    pdf_to_png = registry.resolve("scan.pdf", "png")
+    assert pdf_to_png is not None
+    assert pdf_to_png.adapter_name == "pdftocairo"
 
 
 def test_registry_limits_pandoc_pdf_without_tectonic():
@@ -76,3 +79,65 @@ def test_registry_exposes_structured_and_tabular_routes():
     assert registry.resolve("config.xml", "toml") is not None
     assert registry.resolve("rows.csv", "parquet") is not None
     assert registry.resolve("rows.jsonl", "tsv") is not None
+
+
+def test_registry_exposes_tesseract_and_expanded_archive_inputs():
+    registry = RouteRegistry.default(available_tools={"tesseract", "7z"})
+    ocr_route = registry.resolve("scan.png", "hocr")
+    assert ocr_route is not None
+    assert ocr_route.adapter_name == "tesseract"
+    archive_route = registry.resolve("disk.iso", "zip")
+    assert archive_route is not None
+    assert archive_route.adapter_name == "archive"
+
+
+def test_registry_support_sections_are_ordered_and_exhaustive():
+    registry = RouteRegistry.default(
+        available_tools={
+            "ffmpeg",
+            "magick",
+            "pandoc",
+            "tectonic",
+            "soffice",
+            "ebook-convert",
+            "7z",
+            "pdftotext",
+            "pdftocairo",
+            "pdfinfo",
+            "raw",
+            "tesseract",
+            "structured",
+            "duckdb",
+        }
+    )
+
+    sections = registry.support_sections()
+    assert [section["domain"] for section in sections] == [
+        "audio",
+        "video",
+        "image",
+        "document",
+        "office",
+        "ebook",
+        "archive",
+        "raw",
+        "ocr",
+        "structured",
+        "data",
+    ]
+
+    flattened = {
+        (entry["input"], output)
+        for section in sections
+        for entry in section["entries"]
+        for output in entry["outputs"]
+    }
+    matrix_pairs = {
+        (input_ext, output)
+        for input_ext, outputs in registry.support_matrix().items()
+        for output in outputs
+    }
+    assert flattened == matrix_pairs
+
+    raw_section = next(section for section in sections if section["domain"] == "raw")
+    assert any(entry["input"] == "nef" for entry in raw_section["entries"])

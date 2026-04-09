@@ -4,6 +4,7 @@ from copy import deepcopy
 from typing import Mapping
 
 from convertparty.adapters.common import Route
+from convertparty.adapters.tesseract import list_tesseract_languages
 
 
 AUDIO_BITRATE_FIELD = {
@@ -101,6 +102,27 @@ ARCHIVE_COMPRESSION_LEVEL_FIELD = {
         {"value": "9", "label": "smallest"},
     ),
 }
+OCR_LANGUAGE_FIELD_BASE = {
+    "name": "ocr_language",
+    "label": "language",
+    "type": "select",
+}
+OCR_PSM_FIELD = {
+    "name": "ocr_page_segmentation",
+    "label": "page segmentation",
+    "type": "select",
+    "choices": (
+        {"value": "", "label": "default"},
+        {"value": "3", "label": "automatic"},
+        {"value": "4", "label": "single column"},
+        {"value": "6", "label": "single block"},
+        {"value": "7", "label": "single line"},
+        {"value": "8", "label": "single word"},
+        {"value": "11", "label": "sparse text"},
+        {"value": "12", "label": "sparse text + OSD"},
+        {"value": "13", "label": "raw line"},
+    ),
+}
 
 LOSSY_AUDIO_FIELDS = (
     AUDIO_BITRATE_FIELD,
@@ -127,6 +149,7 @@ LOSSLESS_AUDIO_OUTPUTS = {"flac"}
 LOSSY_IMAGE_OUTPUTS = {"jpg", "webp", "avif", "heic", "heif", "jxl", "jp2"}
 CURATED_VIDEO_OUTPUTS = {"mp4", "webm", "mov", "avi", "mkv", "asf", "flv"}
 COMPRESSED_ARCHIVE_OUTPUTS = {"zip", "7z", "tar.gz", "tar.xz", "tar.bz2"}
+OCR_OUTPUTS = {"txt", "hocr", "tsv"}
 
 
 def _build_schema(
@@ -193,6 +216,27 @@ def _archive_schema_for_output(output_ext: str) -> dict[str, object] | None:
         ARCHIVE_FIELDS,
     )
 
+
+def _ocr_language_field() -> dict[str, object]:
+    languages = list_tesseract_languages()
+    preferred = [code for code in ("eng", "osd", "deu", "fra", "spa") if code in languages]
+    remaining = [code for code in languages if code not in preferred]
+    choices = [{"value": "", "label": "default"}]
+    choices.extend({"value": code, "label": code} for code in preferred + remaining)
+    field = deepcopy(OCR_LANGUAGE_FIELD_BASE)
+    field["choices"] = tuple(choices)
+    return field
+
+
+def _ocr_schema_for_output(output_ext: str) -> dict[str, object] | None:
+    if output_ext not in OCR_OUTPUTS:
+        return None
+    return _build_schema(
+        f"tesseract-{output_ext}",
+        "Optional OCR settings. Leave on default to keep the current language and page analysis behavior.",
+        (_ocr_language_field(), OCR_PSM_FIELD),
+    )
+
 def _schema_for_route(route: Route) -> dict[str, object] | None:
     if route.adapter_name == "ffmpeg":
         audio_schema = _audio_schema_for_output(route.output_ext)
@@ -203,6 +247,8 @@ def _schema_for_route(route: Route) -> dict[str, object] | None:
         return _image_schema_for_output(route.output_ext)
     if route.adapter_name == "archive":
         return _archive_schema_for_output(route.output_ext)
+    if route.adapter_name == "tesseract":
+        return _ocr_schema_for_output(route.output_ext)
     return None
 
 
