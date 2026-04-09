@@ -1,4 +1,5 @@
 .venv/
+.tmp-test-venv/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
@@ -6,4 +7,5 @@ build/
 dist/
 runtime/
 tools/
+*.egg-info/
 *.pyc
